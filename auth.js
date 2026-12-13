@@ -2,15 +2,25 @@
   'use strict';
 
   const API_URL = 'https://script.google.com/macros/s/AKfycbxNANEJO-7NGGWhXCZ-LuQR-2HzpawTkBLUkIATmJq3dSV8FHzIMBYgA_sw6csOBQ_m_w/exec';
-  const COOKIE_NAME = 'monperjadin_session';
-  const SESSION_STORAGE_KEY = 'monperjadin_auth_v2';
-  const LEGACY_SESSION_KEYS = ['monperjadin_auth_v1'];
-  const DATA_CACHE_KEY = 'monperjadin_data_v3';
-  const LEGACY_CACHE_KEYS = ['monperjadin_data_v2'];
+
+  // Tab-scoped sessionStorage keys (never persist tokens or PII in localStorage/cookies)
+  const SESSION_STORAGE_KEY = 'monperjadin_auth_v3';
+  const DATA_CACHE_KEY = 'monperjadin_data_v4';
   const PING_THROTTLE_KEY = 'monperjadin_last_ping_ts';
-  const PING_COOLDOWN_MS = 15000;            // Prevent spamming concurrent ping GETs
-  const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-  const EXPIRY_BUFFER_MS = 60 * 1000;        // 60 seconds safety margin
+  const LOGOUT_BROADCAST_KEY = 'monperjadin_logout_bc';
+
+  const LEGACY_COOKIE_NAMES = ['monperjadin_session'];
+  const LEGACY_STORAGE_KEYS = [
+    'monperjadin_auth_v1',
+    'monperjadin_auth_v2',
+    'monperjadin_data_v2',
+    'monperjadin_data_v3'
+  ];
+
+  const PING_COOLDOWN_MS = 15000;
+  const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000;   // 8 hours max session
+  const IDLE_TIMEOUT_MS = 30 * 60 * 1000;      // 30 minutes inactivity timeout
+  const EXPIRY_BUFFER_MS = 60 * 1000;          // 60 seconds safety margin
   const DEFAULT_TIMEOUT_MS = 25000;
   const ATTEMPT_TIMEOUTS_MS = [16000, 24000, 30000, 32000];
 
@@ -27,42 +37,23 @@
 
   let activePingController = null;
   let inFlightReadPromise = null;
+  let authChangeHandler = null;
+  let lastActivityTs = Date.now();
+  let lastActivityWriteTs = 0;
 
-  function readCookie(name) {
+  function purgeLegacyArtifacts() {
     try {
-      const prefix = encodeURIComponent(name) + '=';
-      const parts = document.cookie ? document.cookie.split(';') : [];
-      for (let i = 0; i < parts.length; i++) {
-        const item = parts[i].trim();
-        if (item.indexOf(prefix) === 0) {
-          return decodeURIComponent(item.substring(prefix.length));
-        }
+      const secureFlag = (global.location && global.location.protocol === 'https:') ? '; Secure' : '';
+      for (let i = 0; i < LEGACY_COOKIE_NAMES.length; i++) {
+        const name = encodeURIComponent(LEGACY_COOKIE_NAMES[i]);
+        document.cookie = `${name}=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Strict${secureFlag}`;
       }
     } catch (_) {}
-    return null;
-  }
 
-  function writeCookie(name, value, maxAgeSeconds) {
     try {
-      const secureFlag = (global.location && global.location.protocol === 'https:') ? '; Secure' : '';
-      const maxAge = Math.max(0, Math.floor(maxAgeSeconds));
-      const expiresUtc = new Date(Date.now() + maxAge * 1000).toUTCString();
-      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; max-age=${maxAge}; expires=${expiresUtc}; path=/; SameSite=Lax${secureFlag}`;
-    } catch (_) {}
-  }
-
-  function deleteCookie(name) {
-    try {
-      const secureFlag = (global.location && global.location.protocol === 'https:') ? '; Secure' : '';
-      document.cookie = `${encodeURIComponent(name)}=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax${secureFlag}`;
-    } catch (_) {}
-  }
-
-  function cleanupLegacySessions() {
-    try {
-      for (let i = 0; i < LEGACY_SESSION_KEYS.length; i++) {
-        sessionStorage.removeItem(LEGACY_SESSION_KEYS[i]);
-        localStorage.removeItem(LEGACY_SESSION_KEYS[i]);
+      for (let i = 0; i < LEGACY_STORAGE_KEYS.length; i++) {
+        sessionStorage.removeItem(LEGACY_STORAGE_KEYS[i]);
+        localStorage.removeItem(LEGACY_STORAGE_KEYS[i]);
       }
     } catch (_) {}
   }
@@ -71,15 +62,17 @@
     if (!rawStr) return null;
     try {
       const obj = JSON.parse(rawStr);
-      if (!obj || !obj.username || !obj.token) return null;
+      if (!obj || typeof obj !== 'object') return null;
+      if (typeof obj.username !== 'string' || !obj.username.trim()) return null;
+      if (typeof obj.token !== 'string' || !obj.token.trim()) return null;
       const exp = Number(obj.exp) || 0;
       if (!exp || (Date.now() + EXPIRY_BUFFER_MS) >= exp) {
         return null;
       }
       return {
-        username: String(obj.username),
-        token: String(obj.token),
-        isAdmin: Boolean(obj.isAdmin),
+        username: obj.username.trim(),
+        token: obj.token.trim(),
+        isAdmin: obj.isAdmin === true,
         exp: exp
       };
     } catch (_) {
@@ -88,105 +81,143 @@
   }
 
   function getSession() {
-    cleanupLegacySessions();
+    purgeLegacyArtifacts();
 
-    const fromCookie = parseValidSession(readCookie(COOKIE_NAME));
-    if (fromCookie) {
-      try {
-        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(fromCookie));
-      } catch (_) {}
-      return fromCookie;
-    }
-
-    let fromSession = null;
+    let raw = null;
     try {
-      fromSession = parseValidSession(sessionStorage.getItem(SESSION_STORAGE_KEY));
+      raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     } catch (_) {}
 
-    if (fromSession) {
-      const remainingSec = Math.max(60, Math.floor((fromSession.exp - Date.now()) / 1000));
-      writeCookie(COOKIE_NAME, JSON.stringify(fromSession), remainingSec);
-      return fromSession;
+    const session = parseValidSession(raw);
+    if (!session) {
+      clearSession(true);
+      return null;
     }
 
-    let fromLocal = null;
-    try {
-      fromLocal = parseValidSession(localStorage.getItem(SESSION_STORAGE_KEY));
-    } catch (_) {}
-
-    if (fromLocal) {
-      const serialized = JSON.stringify(fromLocal);
-      const remainingSec = Math.max(60, Math.floor((fromLocal.exp - Date.now()) / 1000));
-      writeCookie(COOKIE_NAME, serialized, remainingSec);
-      try {
-        sessionStorage.setItem(SESSION_STORAGE_KEY, serialized);
-      } catch (_) {}
-      return fromLocal;
+    if (Date.now() - lastActivityTs > IDLE_TIMEOUT_MS) {
+      clearSession(true);
+      return null;
     }
 
-    clearSession(false);
-    return null;
+    return session;
   }
 
   function setSession(sessionObj) {
-    cleanupLegacySessions();
+    purgeLegacyArtifacts();
+    lastActivityTs = Date.now();
     const exp = Number(sessionObj.exp) || (Date.now() + DEFAULT_TTL_MS);
     const clean = {
-      username: String(sessionObj.username),
-      token: String(sessionObj.token),
+      username: String(sessionObj.username || '').trim(),
+      token: String(sessionObj.token || '').trim(),
       isAdmin: Boolean(sessionObj.isAdmin),
       exp: exp
     };
-    const serialized = JSON.stringify(clean);
-    const maxAgeSec = Math.max(60, Math.floor((exp - Date.now()) / 1000));
-    writeCookie(COOKIE_NAME, serialized, maxAgeSec);
     try {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, serialized);
-      localStorage.setItem(SESSION_STORAGE_KEY, serialized);
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(clean));
     } catch (_) {}
     return clean;
   }
 
+  function clearCachedData() {
+    try {
+      sessionStorage.removeItem(DATA_CACHE_KEY);
+    } catch (_) {}
+  }
+
+  function getCachedData() {
+    const session = getSession();
+    if (!session) {
+      clearCachedData();
+      return null;
+    }
+    try {
+      const raw = sessionStorage.getItem(DATA_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.owner !== session.username || !Array.isArray(parsed.rows) || parsed.rows.length === 0) {
+        clearCachedData();
+        return null;
+      }
+      return parsed.rows;
+    } catch (_) {
+      clearCachedData();
+      return null;
+    }
+  }
+
+  function setCachedData(rows) {
+    const session = getSession();
+    if (!session || !Array.isArray(rows) || rows.length === 0) return;
+    try {
+      sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({
+        owner: session.username,
+        rows: rows
+      }));
+    } catch (_) {}
+  }
+
   function clearSession(clearDataCache) {
-    deleteCookie(COOKIE_NAME);
-    cleanupLegacySessions();
+    purgeLegacyArtifacts();
     try {
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      if (clearDataCache) {
-        localStorage.removeItem(DATA_CACHE_KEY);
-        for (let i = 0; i < LEGACY_CACHE_KEYS.length; i++) {
-          localStorage.removeItem(LEGACY_CACHE_KEYS[i]);
-        }
+      if (clearDataCache !== false) {
+        clearCachedData();
       }
     } catch (_) {}
   }
 
-  function requireAuth(loginPath) {
-    const targetLogin = loginPath || './login.html';
-    const session = getSession();
-    if (!session) {
-      global.location.replace(targetLogin);
-      return null;
+  function notifyAuthChange(session, reason) {
+    if (typeof authChangeHandler === 'function') {
+      try {
+        authChangeHandler(session, reason || '');
+      } catch (_) {}
     }
-    return session;
   }
 
-  function redirectIfAuthenticated(appPath) {
-    const targetApp = appPath || './rekap.html';
-    const session = getSession();
-    if (session) {
-      global.location.replace(targetApp);
-      return session;
-    }
-    return null;
+  function onAuthStateChange(handler) {
+    authChangeHandler = typeof handler === 'function' ? handler : null;
   }
 
-  function logout(loginPath) {
+  function logout(reason, broadcast = true) {
     abortPing();
+    inFlightReadPromise = null;
     clearSession(true);
-    global.location.replace(loginPath || './login.html');
+    if (broadcast) {
+      try {
+        localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+        localStorage.removeItem(LOGOUT_BROADCAST_KEY);
+      } catch (_) {}
+    }
+    notifyAuthChange(null, reason || '');
   }
+
+  function recordActivity() {
+    const now = Date.now();
+    if (now - lastActivityWriteTs < 15000) return;
+    lastActivityWriteTs = now;
+    lastActivityTs = now;
+  }
+
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(evtName => {
+    global.addEventListener(evtName, recordActivity, { passive: true });
+  });
+
+  setInterval(() => {
+    let hasStoredSession = false;
+    try {
+      hasStoredSession = Boolean(sessionStorage.getItem(SESSION_STORAGE_KEY));
+    } catch (_) {}
+
+    if (hasStoredSession && !getSession()) {
+      logout('Sesi Anda telah berakhir. Silakan masuk kembali.', false);
+    }
+  }, 30000);
+
+  global.addEventListener('storage', function (e) {
+    if (e.key === LOGOUT_BROADCAST_KEY && e.newValue) {
+      logout('Anda telah keluar dari tab lain.', false);
+    }
+  });
 
   function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
@@ -226,6 +257,7 @@
         redirect: 'follow',
         cache: 'no-store',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         signal: controller.signal
       })
         .catch(() => {})
@@ -311,6 +343,7 @@
         redirect: 'follow',
         cache: 'no-store',
         credentials: 'omit',
+        referrerPolicy: 'no-referrer',
         keepalive: false,
         signal: controller.signal
       });
@@ -338,7 +371,6 @@
             ? 'Akses Web App ditolak oleh Google. Pastikan Web App Apps Script di-deploy dengan akses "Anyone".'
             : 'Respons server sementara tidak valid (bukan JSON). Pastikan Web App di-deploy untuk "Anyone".'
         );
-        // Transient GAS gateway/cold-start HTML pages often resolve on retry
         parseErr.retryable = !isLoginPage;
         throw parseErr;
       }
@@ -363,7 +395,6 @@
     const retries = Number.isInteger(opts.retries) ? opts.retries : 3;
     const customTimeoutMs = Number(opts.timeoutMs) || 0;
     const skipAuth = Boolean(opts.skipAuth);
-    const loginPath = opts.loginPath || './login.html';
 
     let attempt = 0;
     while (true) {
@@ -371,8 +402,9 @@
         const timeoutMs = getTimeoutForAttempt(attempt, customTimeoutMs);
         const result = await singlePostRequest(payload, timeoutMs);
         if (!skipAuth && result && result.code === 'AUTH_EXPIRED') {
-          logout(loginPath);
-          const expiredErr = new Error(result.message || 'Sesi tidak valid atau telah berakhir.');
+          const msg = result.message || 'Sesi tidak valid atau telah berakhir.';
+          logout(msg, true);
+          const expiredErr = new Error(msg);
           expiredErr.code = 'AUTH_EXPIRED';
           throw expiredErr;
         }
@@ -392,24 +424,24 @@
   async function apiPost(action, extraBody, options) {
     const opts = options || {};
     const skipAuth = Boolean(opts.skipAuth);
-    const loginPath = opts.loginPath || './login.html';
 
-    // Cancel any background prewarm ping so it does not compete with live requests
     abortPing();
+    recordActivity();
 
     const payload = Object.assign({ action: action }, extraBody || {});
 
     if (!skipAuth) {
-      const session = requireAuth(loginPath);
+      const session = getSession();
       if (!session) {
-        const authErr = new Error('Sesi berakhir. Silakan masuk kembali.');
+        const msg = 'Sesi berakhir. Silakan masuk kembali.';
+        logout(msg, false);
+        const authErr = new Error(msg);
         authErr.code = 'AUTH_EXPIRED';
         throw authErr;
       }
       payload.token = session.token;
     }
 
-    // Deduplicate concurrent 'read' calls so parallel triggers don't collide on GAS
     if (action === 'read' && !payload.nocache && inFlightReadPromise) {
       return inFlightReadPromise;
     }
@@ -432,24 +464,17 @@
     return apiPost('read', { nocache: Boolean(nocache) }, options);
   }
 
-  global.addEventListener('storage', function (e) {
-    if (e.key === SESSION_STORAGE_KEY && !e.newValue) {
-      deleteCookie(COOKIE_NAME);
-      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
-      if (global.location && !/login\.html$/i.test(global.location.pathname)) {
-        global.location.replace('./login.html');
-      }
-    }
-  });
+  purgeLegacyArtifacts();
 
-  global.MonAuth = {
+  global.MonAuth = Object.freeze({
     API_URL: API_URL,
-    DATA_CACHE_KEY: DATA_CACHE_KEY,
     getSession: getSession,
     setSession: setSession,
     clearSession: clearSession,
-    requireAuth: requireAuth,
-    redirectIfAuthenticated: redirectIfAuthenticated,
+    getCachedData: getCachedData,
+    setCachedData: setCachedData,
+    clearCachedData: clearCachedData,
+    onAuthStateChange: onAuthStateChange,
     logout: logout,
     pingBackend: pingBackend,
     abortPing: abortPing,
@@ -457,5 +482,5 @@
     deriveMonthFromDateStr: deriveMonthFromDateStr,
     apiGetRead: apiGetRead,
     apiPost: apiPost
-  };
+  });
 })(window);

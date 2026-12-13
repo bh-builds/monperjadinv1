@@ -2231,3 +2231,29 @@ button.logout-btn:hover {
 .modal-close .ui-icon {
   pointer-events: none;
 }
+
+
+/* ==========================================================================
+   CSP-Safe Visibility & State Utilities (Zero Inline Styles)
+   ========================================================================== */
+.is-hidden {
+  display: none !important;
+}
+
+.login-error.is-visible,
+.modal-form-error.is-visible {
+  display: block;
+}
+
+.clear-search.is-visible {
+  display: inline-flex;
+}
+
+.modal-total-row {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.status-error-text {
+  color: #dc2626;
+}
