@@ -2512,7 +2512,7 @@ select {
 }
 
 /* ==========================================================================
-   Stylized Column Checkboxes Card Header & Show/Hide Toggle Button
+   Stylized Column Checkboxes Card Header
    ========================================================================== */
 .controls .control-group.column-chips-group {
   background: var(--surface);
@@ -2537,7 +2537,7 @@ select {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 26px;
+  min-height: 22px;
 }
 
 .column-group-title-wrap {
@@ -2569,59 +2569,4 @@ select {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
-}
-
-.column-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--primary-hover);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.column-toggle-btn:hover {
-  background: var(--primary-light);
-  border-color: var(--primary-border);
-  color: var(--primary-hover);
-}
-
-.column-toggle-btn:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.column-toggle-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.column-chips-group.is-collapsed .column-toggle-arrow {
-  transform: rotate(180deg);
-}
-
-.controls .column-chips-group.is-collapsed .column-chip-grid {
-  display: none !important;
-}
-
-@media (max-width: 599px) {
-  .column-toggle-btn {
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 12.5px;
-  }
 }

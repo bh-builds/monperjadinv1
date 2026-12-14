@@ -93,7 +93,6 @@
     rekapColDim: 'helperMonth',
     rekapShowNip: true,
     rekapMetrics: new Set(),
-    rekapColumnsOpen: true,
     // Calendar state
     parsedTrips: [],
     calendarViewMode: 'daily',
@@ -976,16 +975,12 @@
               </select>
             </div>
 
-            <div class="control-group column-chips-group ${state.rekapColumnsOpen ? '' : 'is-collapsed'}" id="columnChipsGroup">
+            <div class="control-group column-chips-group" id="columnChipsGroup">
               <div class="column-group-header">
                 <div class="column-group-title-wrap">
                   <span class="column-group-title">Tampilkan Kolom</span>
                   <span class="column-count-badge" id="columnCountBadge">${(state.rekapShowNip ? 1 : 0) + state.rekapMetrics.size}/${metricSpecs.length + 1}</span>
                 </div>
-                <button type="button" class="column-toggle-btn" id="toggleColumnsBtn" aria-expanded="${state.rekapColumnsOpen ? 'true' : 'false'}" aria-controls="columnChipGrid">
-                  <span class="column-toggle-label">${state.rekapColumnsOpen ? 'Sembunyikan' : 'Tampilkan'}</span>
-                  <span class="column-toggle-arrow" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg></span>
-                </button>
               </div>
               <div class="column-chip-grid" id="columnChipGrid">
                 <div class="checkbox-wrapper-15">
@@ -1039,8 +1034,6 @@
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
     const colDimSelect = document.getElementById('colDimension');
-    const columnChipsGroup = document.getElementById('columnChipsGroup');
-    const toggleColumnsBtn = document.getElementById('toggleColumnsBtn');
     const columnCountBadge = document.getElementById('columnCountBadge');
     const chipGrid = document.getElementById('columnChipGrid');
     const pivotTable = document.getElementById('pivotTable');
@@ -1055,18 +1048,6 @@
       columnCountBadge.textContent = `${checked}/${total}`;
     };
     updateColumnCountBadge();
-
-    if (toggleColumnsBtn && columnChipsGroup) {
-      toggleColumnsBtn.addEventListener('click', () => {
-        state.rekapColumnsOpen = !state.rekapColumnsOpen;
-        columnChipsGroup.classList.toggle('is-collapsed', !state.rekapColumnsOpen);
-        toggleColumnsBtn.setAttribute('aria-expanded', state.rekapColumnsOpen ? 'true' : 'false');
-        const labelEl = toggleColumnsBtn.querySelector('.column-toggle-label');
-        if (labelEl) {
-          labelEl.textContent = state.rekapColumnsOpen ? 'Sembunyikan' : 'Tampilkan';
-        }
-      });
-    }
 
     if (searchInput) {
       searchInput.addEventListener('input', () => {
