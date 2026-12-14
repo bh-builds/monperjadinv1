@@ -73,6 +73,17 @@
   const escapeHtml = (str) => String(str == null ? '' : str).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
   const formatNumber = (val) => (!val || Number(val) === 0) ? '-' : NUM_FMT.format(Number(val));
   const formatGroupLabel = (dim, key) => (dim === 'helperMonth' && MONTH_ID_MAP[key]) ? MONTH_ID_MAP[key] : key;
+  const PALETTE_TONE_COUNT = 7;
+  const getPaletteToneClass = (label) => {
+    const str = String(label == null ? '' : label).trim().toLowerCase();
+    if (!str) return 'palette-tone-0';
+    let hash = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return 'palette-tone-' + ((hash >>> 0) % PALETTE_TONE_COUNT);
+  };
 
   /* ==========================================================================
      Application State
@@ -685,7 +696,7 @@
         </div>
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
-          <div class="kpi-card">
+          <div class="kpi-card teal">
             <div class="kpi-icon">${ICONS.users}</div>
             <div class="kpi-meta">
               <span class="kpi-label">Pegawai</span>
@@ -963,7 +974,7 @@
         <tr>
           <td>${idx + 1}</td>
           <td>${escapeHtml(bulanId)}</td>
-          <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
+          <td><span class="lokus-badge ${getPaletteToneClass(t.lokus)}">${escapeHtml(t.lokus)}</span></td>
           <td>${escapeHtml(t.berangkat)}</td>
           <td>${escapeHtml(t.pulang)}</td>
           <td class="num">${formatNumber(t.durasi)}</td>
@@ -1352,8 +1363,9 @@
                   </th>`;
       });
     } else {
-      colKeys.forEach(ck => {
-        thead += `<th class="group-header" colspan="${selectedMetrics.length}">${escapeHtml(formatGroupLabel(colDim, ck))}</th>`;
+      colKeys.forEach((ck, idx) => {
+        const toneCls = `group-tone-${idx % 6}`;
+        thead += `<th class="group-header ${toneCls}" colspan="${selectedMetrics.length}">${escapeHtml(formatGroupLabel(colDim, ck))}</th>`;
       });
       thead += `<th class="group-header total-group" colspan="${selectedMetrics.length}">Total Keseluruhan</th></tr><tr>`;
 
@@ -1475,7 +1487,7 @@
         </div>
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
-          <div class="kpi-card">
+          <div class="kpi-card teal">
             <div class="kpi-icon">${ICONS.users}</div>
             <div class="kpi-meta">
               <span class="kpi-label" id="kpiParticipantsLabel">Pegawai Bertugas</span>
@@ -1855,7 +1867,7 @@
         <td>${idx + 1}</td>
         <td class="name-cell">${escapeHtml(t.nama)}</td>
         <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
-        <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
+        <td><span class="lokus-badge ${getPaletteToneClass(t.lokus)}">${escapeHtml(t.lokus)}</span></td>
         <td>${escapeHtml(t.berangkat)}</td>
         <td>${escapeHtml(t.pulang)}</td>
         <td class="num">${formatNumber(t.durasi)} hr</td>
@@ -1950,7 +1962,7 @@
         : `${cellDate.getDate()}`;
 
       const chipsHtml = visibleTrips.map(t => `
-        <div class="event-chip" title="${escapeHtml(t.nama)} — ${escapeHtml(t.lokus)} (${escapeHtml(t.berangkat)} s.d. ${escapeHtml(t.pulang)})">
+        <div class="event-chip ${getPaletteToneClass(t.lokus)}" title="${escapeHtml(t.nama)} — ${escapeHtml(t.lokus)} (${escapeHtml(t.berangkat)} s.d. ${escapeHtml(t.pulang)})">
           <span class="event-name">${escapeHtml(t.nama)}</span>
           <span class="event-lokus">${escapeHtml(t.lokus)}</span>
         </div>`).join('');
@@ -1998,7 +2010,7 @@
         <td>${idx + 1}</td>
         <td class="name-cell">${escapeHtml(t.nama)}</td>
         <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
-        <td><span class="lokus-badge">${escapeHtml(t.lokus)}</span></td>
+        <td><span class="lokus-badge ${getPaletteToneClass(t.lokus)}">${escapeHtml(t.lokus)}</span></td>
         <td>${escapeHtml(t.berangkat)}</td>
         <td>${escapeHtml(t.pulang)}</td>
         <td class="num">${formatNumber(t.durasi)} hr</td>
