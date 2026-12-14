@@ -93,6 +93,7 @@
     rekapColDim: 'helperMonth',
     rekapShowNip: true,
     rekapMetrics: new Set(),
+    rekapColumnsOpen: true,
     // Calendar state
     parsedTrips: [],
     calendarViewMode: 'daily',
@@ -169,7 +170,254 @@
 
   function setHidden(el, hidden) {
     if (!el) return;
-    el.classList.toggle('is-hidden', Boolean(hidden));
+    const isHidden = Boolean(hidden);
+    el.classList.toggle('is-hidden', isHidden);
+    if (el._customWrap) {
+      el._customWrap.classList.toggle('is-hidden', isHidden);
+      if (isHidden) {
+        closeCustomSelect(el._customWrap);
+      }
+    }
+  }
+
+  /* ==========================================================================
+     Beautified Custom Select Dropdowns (CSP-Safe, Synced with Native <select>)
+     ========================================================================== */
+  let activeCustomSelectWrap = null;
+  let customSelectDocBound = false;
+
+  function closeCustomSelect(wrap) {
+    if (!wrap) return;
+    wrap.classList.remove('is-open');
+    const trigger = wrap.querySelector('.custom-select-trigger');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    if (activeCustomSelectWrap === wrap) {
+      activeCustomSelectWrap = null;
+    }
+  }
+
+  function closeAllCustomSelects(exceptWrap = null) {
+    document.querySelectorAll('.custom-select-wrap.is-open').forEach(w => {
+      if (w !== exceptWrap) closeCustomSelect(w);
+    });
+  }
+
+  function openCustomSelect(wrap) {
+    if (!wrap || wrap.classList.contains('is-disabled')) return;
+    closeAllCustomSelects(wrap);
+    wrap.classList.add('is-open');
+    activeCustomSelectWrap = wrap;
+    const trigger = wrap.querySelector('.custom-select-trigger');
+    const menu = wrap.querySelector('.custom-select-menu');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    if (menu) {
+      menu.classList.remove('align-right');
+      const rect = menu.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 12) {
+        menu.classList.add('align-right');
+      }
+      const selectedBtn = menu.querySelector('.custom-select-option.is-selected');
+      if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
+        selectedBtn.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  }
+
+  function syncCustomSelect(selectEl) {
+    if (!selectEl || !selectEl._customWrap) return;
+    const wrap = selectEl._customWrap;
+    const valueSpan = wrap.querySelector('.custom-select-value');
+    const menu = wrap.querySelector('.custom-select-menu');
+    const trigger = wrap.querySelector('.custom-select-trigger');
+    const options = Array.from(selectEl.options || []);
+    const selectedOpt = options.find(o => o.selected) || options[0];
+
+    if (valueSpan) {
+      valueSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+    }
+    if (trigger) {
+      trigger.disabled = Boolean(selectEl.disabled);
+    }
+    wrap.classList.toggle('is-disabled', Boolean(selectEl.disabled));
+    wrap.classList.toggle('is-hidden', selectEl.classList.contains('is-hidden'));
+
+    if (!menu) return;
+    menu.innerHTML = '';
+    options.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'custom-select-option';
+      btn.setAttribute('role', 'option');
+      btn.dataset.value = opt.value;
+      const isSelected = opt.value === selectEl.value;
+      if (isSelected) {
+        btn.classList.add('is-selected');
+        btn.setAttribute('aria-selected', 'true');
+      } else {
+        btn.setAttribute('aria-selected', 'false');
+      }
+      if (opt.disabled) {
+        btn.disabled = true;
+      }
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'custom-select-option-label';
+      labelSpan.textContent = opt.textContent;
+      btn.appendChild(labelSpan);
+
+      if (isSelected) {
+        const checkSpan = document.createElement('span');
+        checkSpan.className = 'custom-select-option-check';
+        checkSpan.setAttribute('aria-hidden', 'true');
+        checkSpan.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        btn.appendChild(checkSpan);
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (opt.disabled) return;
+        const changed = selectEl.value !== opt.value;
+        selectEl.value = opt.value;
+        syncCustomSelect(selectEl);
+        closeCustomSelect(wrap);
+        if (trigger) trigger.focus();
+        if (changed) {
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+
+      menu.appendChild(btn);
+    });
+  }
+
+  function initCustomSelect(selectEl) {
+    if (!selectEl) return;
+    if (selectEl._customWrap) {
+      syncCustomSelect(selectEl);
+      return;
+    }
+
+    if (!customSelectDocBound) {
+      customSelectDocBound = true;
+      document.addEventListener('click', (e) => {
+        if (activeCustomSelectWrap && !activeCustomSelectWrap.contains(e.target)) {
+          closeCustomSelect(activeCustomSelectWrap);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeCustomSelectWrap) {
+          const trigger = activeCustomSelectWrap.querySelector('.custom-select-trigger');
+          closeCustomSelect(activeCustomSelectWrap);
+          if (trigger) trigger.focus();
+        }
+      });
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'custom-select-wrap';
+    if (selectEl.classList.contains('is-hidden')) {
+      wrap.classList.add('is-hidden');
+    }
+
+    selectEl.parentNode.insertBefore(wrap, selectEl);
+    wrap.appendChild(selectEl);
+    selectEl.classList.add('custom-select-native');
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute('aria-hidden', 'true');
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'custom-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    const ariaLabel = selectEl.getAttribute('aria-label');
+    if (ariaLabel) {
+      trigger.setAttribute('aria-label', ariaLabel);
+    }
+
+    const valueSpan = document.createElement('span');
+    valueSpan.className = 'custom-select-value';
+
+    const arrowSpan = document.createElement('span');
+    arrowSpan.className = 'custom-select-arrow';
+    arrowSpan.setAttribute('aria-hidden', 'true');
+    arrowSpan.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+    trigger.appendChild(valueSpan);
+    trigger.appendChild(arrowSpan);
+
+    const menu = document.createElement('div');
+    menu.className = 'custom-select-menu';
+    menu.setAttribute('role', 'listbox');
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    selectEl._customWrap = wrap;
+
+    if (selectEl.id) {
+      const associatedLabel = document.querySelector(`label[for="${selectEl.id}"]`);
+      if (associatedLabel && !associatedLabel._customSelectBound) {
+        associatedLabel._customSelectBound = true;
+        associatedLabel.addEventListener('click', (e) => {
+          e.preventDefault();
+          trigger.focus();
+          if (wrap.classList.contains('is-open')) {
+            closeCustomSelect(wrap);
+          } else {
+            openCustomSelect(wrap);
+          }
+        });
+      }
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (wrap.classList.contains('is-open')) {
+        closeCustomSelect(wrap);
+      } else {
+        openCustomSelect(wrap);
+      }
+    });
+
+    trigger.addEventListener('keydown', (e) => {
+      const optBtns = Array.from(menu.querySelectorAll('.custom-select-option:not(:disabled)'));
+      if (!optBtns.length) return;
+      const currentIdx = optBtns.findIndex(b => b.classList.contains('is-selected'));
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!wrap.classList.contains('is-open')) {
+          openCustomSelect(wrap);
+          return;
+        }
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = (currentIdx + delta + optBtns.length) % optBtns.length;
+        optBtns[nextIdx].click();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (wrap.classList.contains('is-open')) {
+          closeCustomSelect(wrap);
+        } else {
+          openCustomSelect(wrap);
+        }
+      }
+    });
+
+    selectEl.addEventListener('change', () => {
+      syncCustomSelect(selectEl);
+    });
+
+    const observer = new MutationObserver(() => {
+      syncCustomSelect(selectEl);
+    });
+    observer.observe(selectEl, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+
+    syncCustomSelect(selectEl);
+  }
+
+  function enhanceAllSelects(rootEl = document) {
+    rootEl.querySelectorAll('select').forEach(sel => initCustomSelect(sel));
   }
 
   function showToast(message, type = 'info') {
@@ -728,11 +976,17 @@
               </select>
             </div>
 
-            <div class="control-group column-chips-group">
-              <details class="column-disclosure">
-                <summary>Tampilkan Kolom</summary>
-              </details>
-              <span class="control-label column-heading">Tampilkan Kolom</span>
+            <div class="control-group column-chips-group ${state.rekapColumnsOpen ? '' : 'is-collapsed'}" id="columnChipsGroup">
+              <div class="column-group-header">
+                <div class="column-group-title-wrap">
+                  <span class="column-group-title">Tampilkan Kolom</span>
+                  <span class="column-count-badge" id="columnCountBadge">${(state.rekapShowNip ? 1 : 0) + state.rekapMetrics.size}/${metricSpecs.length + 1}</span>
+                </div>
+                <button type="button" class="column-toggle-btn" id="toggleColumnsBtn" aria-expanded="${state.rekapColumnsOpen ? 'true' : 'false'}" aria-controls="columnChipGrid">
+                  <span class="column-toggle-label">${state.rekapColumnsOpen ? 'Sembunyikan' : 'Tampilkan'}</span>
+                  <span class="column-toggle-arrow" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg></span>
+                </button>
+              </div>
               <div class="column-chip-grid" id="columnChipGrid">
                 <div class="checkbox-wrapper-15">
                   <input class="inp-cbx" id="chkNip" type="checkbox" ${state.rekapShowNip ? 'checked' : ''}>
@@ -783,9 +1037,34 @@
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
     const colDimSelect = document.getElementById('colDimension');
+    const columnChipsGroup = document.getElementById('columnChipsGroup');
+    const toggleColumnsBtn = document.getElementById('toggleColumnsBtn');
+    const columnCountBadge = document.getElementById('columnCountBadge');
     const chipGrid = document.getElementById('columnChipGrid');
     const pivotTable = document.getElementById('pivotTable');
     const modalDetailTable = document.getElementById('modalDetailTable');
+
+    enhanceAllSelects(document);
+
+    const updateColumnCountBadge = () => {
+      if (!columnCountBadge || !chipGrid) return;
+      const total = chipGrid.querySelectorAll('input[type="checkbox"]').length;
+      const checked = chipGrid.querySelectorAll('input[type="checkbox"]:checked').length;
+      columnCountBadge.textContent = `${checked}/${total}`;
+    };
+    updateColumnCountBadge();
+
+    if (toggleColumnsBtn && columnChipsGroup) {
+      toggleColumnsBtn.addEventListener('click', () => {
+        state.rekapColumnsOpen = !state.rekapColumnsOpen;
+        columnChipsGroup.classList.toggle('is-collapsed', !state.rekapColumnsOpen);
+        toggleColumnsBtn.setAttribute('aria-expanded', state.rekapColumnsOpen ? 'true' : 'false');
+        const labelEl = toggleColumnsBtn.querySelector('.column-toggle-label');
+        if (labelEl) {
+          labelEl.textContent = state.rekapColumnsOpen ? 'Sembunyikan' : 'Tampilkan';
+        }
+      });
+    }
 
     if (searchInput) {
       searchInput.addEventListener('input', () => {
@@ -825,6 +1104,7 @@
             state.rekapMetrics.delete(target.value);
           }
         }
+        updateColumnCountBadge();
         renderPivot();
       });
     }
@@ -1594,6 +1874,8 @@
     const yearSelect = document.getElementById('yearSelect');
     const calendarGrid = document.getElementById('calendarGrid');
 
+    enhanceAllSelects(document);
+
     if (searchInput) {
       searchInput.addEventListener('input', () => {
         state.calendarSearch = searchInput.value;
@@ -1759,6 +2041,8 @@
     setHidden(weekRangeBadge, !isWeekly);
     setHidden(monthSelect, !isMonthly);
     setHidden(yearSelect, !isMonthly);
+    syncCustomSelect(monthSelect);
+    syncCustomSelect(yearSelect);
 
     if (isWeekly) {
       const mon = getMondayOfWeek(activeDate);
