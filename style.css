@@ -1321,18 +1321,30 @@ body:has(.modal-backdrop.open) {
 
 .detail-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 12px;
 }
 
+.detail-table thead th,
 .detail-table th {
   background: var(--header-group-bg);
   color: #006b5f;
-  position: static;
+  position: sticky;
+  top: 0;
+  z-index: 3;
   text-align: left;
   padding: 7px 9px;
-  border: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
+  border-right: 1px solid var(--border);
+  box-shadow: 0 2px 4px -2px rgba(15, 23, 42, 0.08);
   white-space: nowrap;
+}
+
+.detail-table th:first-child,
+.detail-table td:first-child {
+  border-left: 1px solid var(--border);
 }
 
 .detail-table th.num,
@@ -1343,7 +1355,8 @@ body:has(.modal-backdrop.open) {
 
 .detail-table td {
   padding: 7px 9px;
-  border: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   white-space: nowrap;
 }
 
