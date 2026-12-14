@@ -1020,7 +1020,9 @@
           </div>
           <div class="modal-summary" id="modalSummaryStrip"></div>
           <div class="modal-body">
-            <table class="detail-table" id="modalDetailTable"></table>
+            <div class="modal-table-wrapper">
+              <table class="detail-table" id="modalDetailTable"></table>
+            </div>
           </div>
         </div>
       </div>
@@ -1853,7 +1855,9 @@
           </div>
           <div class="modal-summary" id="modalSummaryStrip"></div>
           <div class="modal-body">
-            <table class="detail-table" id="modalDetailTable"></table>
+            <div class="modal-table-wrapper">
+              <table class="detail-table" id="modalDetailTable"></table>
+            </div>
           </div>
         </div>
       </div>
