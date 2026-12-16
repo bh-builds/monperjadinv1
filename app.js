@@ -47,6 +47,7 @@
     eyeOpen: '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeClosed: '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>',
     calendar: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>',
+    table: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 9v12"/></svg>',
     calendarDays: '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>',
     home: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
     refresh: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
@@ -93,6 +94,7 @@
     rekapColDim: 'helperMonth',
     rekapShowNip: true,
     rekapMetrics: new Set(),
+    rekapMobileColumnsOpen: false,
     // Calendar state
     parsedTrips: [],
     calendarViewMode: 'daily',
@@ -789,6 +791,21 @@
   /* ==========================================================================
      VIEW 2: REKAP PERJALANAN DINAS (#/rekap)
      ========================================================================== */
+  function buildViewTabsHtml(activeRoute) {
+    const isRekap = activeRoute === 'rekap';
+    const isKalender = activeRoute === 'kalender';
+    return `
+      <nav class="view-tabs" role="tablist" aria-label="Navigasi Halaman">
+        <a class="view-tab-btn ${isRekap ? 'is-active' : ''}" href="#/rekap" data-nav="rekap" role="tab" aria-selected="${isRekap ? 'true' : 'false'}">
+          ${ICONS.table}<span>Rekap</span>
+        </a>
+        <a class="view-tab-btn ${isKalender ? 'is-active' : ''}" href="#/kalender" data-nav="kalender" role="tab" aria-selected="${isKalender ? 'true' : 'false'}">
+          ${ICONS.calendar}<span>Kalender</span>
+        </a>
+      </nav>
+    `;
+  }
+
   function buildAdminModalsHtml() {
     return `
       <!-- Secondary Modal: Edit Perjalanan Dinas (Admin Only) -->
@@ -918,9 +935,6 @@
             </div>
           </div>
           <div class="header-actions">
-            <a class="calendar-btn" href="#/kalender" data-nav="kalender">
-              ${ICONS.calendar}<span>Kalender</span>
-            </a>
             <button type="button" class="refresh-btn" id="refreshBtn">
               ${ICONS.refresh}<span>Refresh Data</span>
             </button>
@@ -930,6 +944,8 @@
             </button>
           </div>
         </div>
+
+        ${buildViewTabsHtml('rekap')}
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
           <div class="kpi-card">
@@ -975,12 +991,16 @@
               </select>
             </div>
 
-            <div class="control-group column-chips-group" id="columnChipsGroup">
-              <div class="column-group-header">
+            <div class="control-group column-chips-group ${state.rekapMobileColumnsOpen ? 'is-mobile-open' : ''}" id="columnChipsGroup">
+              <div class="column-group-header" id="columnGroupHeader">
                 <div class="column-group-title-wrap">
                   <span class="column-group-title">Tampilkan Kolom</span>
                   <span class="column-count-badge" id="columnCountBadge">${(state.rekapShowNip ? 1 : 0) + state.rekapMetrics.size}/${metricSpecs.length + 1}</span>
                 </div>
+                <button type="button" class="column-mobile-toggle" id="toggleMobileColumnsBtn" aria-expanded="${state.rekapMobileColumnsOpen ? 'true' : 'false'}" aria-controls="columnChipGrid">
+                  <span class="column-mobile-toggle-label">${state.rekapMobileColumnsOpen ? 'Sembunyikan' : 'Tampilkan'}</span>
+                  <span class="column-mobile-toggle-arrow" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
+                </button>
               </div>
               <div class="column-chip-grid" id="columnChipGrid">
                 <div class="checkbox-wrapper-15">
@@ -1034,6 +1054,9 @@
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
     const colDimSelect = document.getElementById('colDimension');
+    const columnChipsGroup = document.getElementById('columnChipsGroup');
+    const columnGroupHeader = document.getElementById('columnGroupHeader');
+    const toggleMobileColumnsBtn = document.getElementById('toggleMobileColumnsBtn');
     const columnCountBadge = document.getElementById('columnCountBadge');
     const chipGrid = document.getElementById('columnChipGrid');
     const pivotTable = document.getElementById('pivotTable');
@@ -1048,6 +1071,31 @@
       columnCountBadge.textContent = `${checked}/${total}`;
     };
     updateColumnCountBadge();
+
+    if (columnChipsGroup && toggleMobileColumnsBtn) {
+      const toggleMobileColumns = () => {
+        state.rekapMobileColumnsOpen = !state.rekapMobileColumnsOpen;
+        columnChipsGroup.classList.toggle('is-mobile-open', state.rekapMobileColumnsOpen);
+        toggleMobileColumnsBtn.setAttribute('aria-expanded', state.rekapMobileColumnsOpen ? 'true' : 'false');
+        const labelEl = toggleMobileColumnsBtn.querySelector('.column-mobile-toggle-label');
+        if (labelEl) {
+          labelEl.textContent = state.rekapMobileColumnsOpen ? 'Sembunyikan' : 'Tampilkan';
+        }
+      };
+
+      toggleMobileColumnsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMobileColumns();
+      });
+
+      if (columnGroupHeader) {
+        columnGroupHeader.addEventListener('click', () => {
+          if (global.innerWidth <= 768) {
+            toggleMobileColumns();
+          }
+        });
+      }
+    }
 
     if (searchInput) {
       searchInput.addEventListener('input', () => {
@@ -1724,9 +1772,6 @@
             </div>
           </div>
           <div class="header-actions">
-            <a class="back-btn" href="#/rekap" data-nav="rekap">
-              ${ICONS.home}<span>Kembali</span>
-            </a>
             <button type="button" class="refresh-btn" id="refreshBtn">
               ${ICONS.refresh}<span>Refresh Data</span>
             </button>
@@ -1736,6 +1781,8 @@
             </button>
           </div>
         </div>
+
+        ${buildViewTabsHtml('kalender')}
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
           <div class="kpi-card">

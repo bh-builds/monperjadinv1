@@ -1478,6 +1478,10 @@ body:has(.modal-backdrop.open) {
     font-size: 12.5px;
   }
 
+  .header-actions .refresh-btn {
+    grid-column: 1 / -1;
+  }
+
   /* KPI Strip: keep 1 row proportional on tablet/wide mobile (> 525px) */
   .kpi-strip {
     gap: 8px;
@@ -2587,4 +2591,142 @@ select {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
+}
+
+
+/* ==========================================================================
+   Tabbed Navigation (Rekap & Kalender) — Borderless Soft Hover
+   ========================================================================== */
+.view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.view-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  min-height: 36px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.view-tab-btn:hover {
+  background: var(--primary-light);
+  color: var(--primary-hover);
+}
+
+.view-tab-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.view-tab-btn.is-active {
+  background: var(--primary-light);
+  color: var(--primary-hover);
+}
+
+.view-tab-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -11px;
+  height: 2.5px;
+  border-radius: 2px 2px 0 0;
+  background: var(--primary);
+}
+
+@media (max-width: 768px) {
+  .view-tabs {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+  }
+
+  .view-tab-btn {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .view-tab-btn.is-active::after {
+    bottom: -9px;
+  }
+}
+
+/* ==========================================================================
+   Mobile Collapsible Column Checkboxes Group (Desktop Always Expanded)
+   ========================================================================== */
+.column-mobile-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .controls .column-chips-group .column-group-header {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .column-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--primary-hover);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .column-mobile-toggle:hover {
+    background: var(--primary-light);
+    color: var(--primary-hover);
+  }
+
+  .column-mobile-toggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .column-mobile-toggle-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .controls .column-chips-group.is-mobile-open .column-mobile-toggle-arrow {
+    transform: rotate(180deg);
+  }
+
+  .controls .column-chips-group:not(.is-mobile-open) .column-chip-grid {
+    display: none;
+  }
 }
