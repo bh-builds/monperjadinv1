@@ -731,14 +731,18 @@ th.sortable.active-sort .sort-icon {
 #pivotTable td.sticky-col-1 {
   position: sticky;
   left: 0;
-  z-index: 3;
+  z-index: 4;
   text-align: left;
   border-right: 2px solid var(--border-strong);
+  box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.08);
   width: 240px;
   min-width: 240px;
   max-width: 240px;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  background-clip: padding-box;
+  contain: paint;
 }
 
 #pivotTable tbody td,
@@ -748,18 +752,14 @@ th.sortable.active-sort .sort-icon {
 }
 
 #pivotTable td.sticky-col-1 {
-  background: #fff;
-  background-clip: padding-box;
+  background-color: #fff;
   font-weight: 400;
   color: var(--text-main);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 #pivotTable th.sticky-col-1 {
   top: 0;
-  background: var(--header-bg);
+  background-color: var(--header-bg);
   z-index: 7;
 }
 
@@ -845,16 +845,14 @@ td.nip-col {
   color: var(--text-main);
 }
 
-/* Grand Total Footer */
+/* Grand Total Footer (non-sticky vertically; Nama column stays frozen horizontally) */
 #pivotTable tfoot tr.grand-total-row td,
 #pivotTable tr.grand-total-row td {
+  position: static;
   font-weight: 400;
   background-color: #e2e8f0 !important;
   background-clip: padding-box;
   color: var(--text-main);
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   border-top: 2px solid var(--primary);
   border-bottom: none;
 }
@@ -863,14 +861,15 @@ td.nip-col {
 #pivotTable tr.grand-total-row td.sticky-col-1 {
   position: sticky;
   left: 0;
-  bottom: 0;
-  z-index: 10;
+  z-index: 5;
   background-color: #e2e8f0 !important;
   background-clip: padding-box;
   border-right: 2px solid var(--border-strong);
+  box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.08);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  contain: paint;
 }
 
 /* ==========================================================================
