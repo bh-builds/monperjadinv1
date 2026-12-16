@@ -1773,7 +1773,7 @@
       });
     }
 
-    pivotTable.innerHTML = `${thead}<tbody>${rowsHtml}<tr class="grand-total-row">${footerCells}</tr></tbody>`;
+    pivotTable.innerHTML = `${thead}<tbody>${rowsHtml}</tbody><tfoot><tr class="grand-total-row">${footerCells}</tr></tfoot>`;
   }
 
   /* ==========================================================================

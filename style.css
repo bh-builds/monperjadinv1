@@ -749,12 +749,12 @@ th.sortable.active-sort .sort-icon {
 
 #pivotTable td.sticky-col-1 {
   background: #fff;
+  background-clip: padding-box;
   font-weight: 400;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  clip-path: inset(0);
 }
 
 #pivotTable th.sticky-col-1 {
@@ -846,28 +846,31 @@ td.nip-col {
 }
 
 /* Grand Total Footer */
-tr.grand-total-row td {
+#pivotTable tfoot tr.grand-total-row td,
+#pivotTable tr.grand-total-row td {
   font-weight: 400;
   background-color: #e2e8f0 !important;
+  background-clip: padding-box;
   color: var(--text-main);
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: 5;
   border-top: 2px solid var(--primary);
   border-bottom: none;
 }
 
-tr.grand-total-row td.sticky-col-1 {
+#pivotTable tfoot tr.grand-total-row td.sticky-col-1,
+#pivotTable tr.grand-total-row td.sticky-col-1 {
   position: sticky;
   left: 0;
   bottom: 0;
-  z-index: 8;
+  z-index: 10;
   background-color: #e2e8f0 !important;
+  background-clip: padding-box;
+  border-right: 2px solid var(--border-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  clip-path: inset(0);
-  box-shadow: 2px 0 0 0 var(--border-strong);
 }
 
 /* ==========================================================================
