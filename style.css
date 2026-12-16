@@ -2752,7 +2752,7 @@ select {
 @keyframes headerMenuPopIn {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.98);
+    transform: translateY(-4px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -2770,13 +2770,13 @@ select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     padding: 0;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    background: #ffffff;
-    color: var(--text-main);
+    background: #f8fafc;
+    color: var(--text-secondary);
     cursor: pointer;
     touch-action: manipulation;
     transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
@@ -2810,29 +2810,30 @@ select {
     display: inline-flex;
   }
 
-  /* Proportional Floating Popup Menu */
+  /* Compact, Clean Floating Popup Menu */
   .header-menu-panel {
     display: none;
     position: absolute;
-    top: calc(100% + 8px);
+    top: calc(100% + 6px);
     right: 0;
     z-index: 60;
     width: max-content;
-    min-width: 215px;
-    max-width: min(275px, calc(100vw - 28px));
-    padding: 8px;
+    min-width: 168px;
+    max-width: min(198px, calc(100vw - 28px));
+    padding: 6px;
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
+    gap: 2px;
+    transform-origin: top right;
     background: var(--surface);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -3px rgba(15, 23, 42, 0.05);
   }
 
   .header-menu-panel.is-open {
     display: flex;
-    animation: headerMenuPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: headerMenuPopIn 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .header-menu-panel .view-tabs {
@@ -2840,8 +2841,8 @@ select {
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
-    padding: 0 0 6px 0;
-    margin: 0 0 2px 0;
+    padding: 0 0 5px 0;
+    margin: 0 0 3px 0;
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
@@ -2854,22 +2855,35 @@ select {
     width: 100%;
   }
 
-  /* Borderless popup menu buttons while preserving icons */
+  /* Clean Borderless Menu Items */
   .header-menu-panel .view-tab-btn,
   .header-menu-panel .header-actions button,
   .header-menu-panel .header-actions a,
   .header-menu-panel .header-actions .user-role-badge {
     width: 100%;
-    min-height: 38px;
-    padding: 8px 12px;
+    min-height: 34px;
+    padding: 6px 10px;
     justify-content: flex-start;
-    gap: 9px;
+    gap: 8px;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: 7px;
     box-shadow: none;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 400;
+    line-height: 1.25;
     text-align: left;
+    white-space: nowrap;
+  }
+
+  .header-menu-panel .view-tab-btn .ui-icon,
+  .header-menu-panel .header-actions .ui-icon {
+    flex-shrink: 0;
+    opacity: 0.88;
+  }
+
+  .header-menu-panel .view-tab-btn.is-active {
+    background: var(--primary-light);
+    color: var(--primary-hover);
   }
 
   .header-menu-panel .view-tab-btn.is-active::after {
@@ -2877,14 +2891,14 @@ select {
     right: auto;
     top: 7px;
     bottom: 7px;
-    width: 3px;
+    width: 2.5px;
     height: auto;
-    border-radius: 0 3px 3px 0;
+    border-radius: 0 2px 2px 0;
   }
 
   .header-menu-panel .header-actions .refresh-btn {
     background: transparent;
-    color: var(--primary-hover);
+    color: var(--text-secondary);
   }
 
   .header-menu-panel .header-actions .refresh-btn:hover {
@@ -2904,17 +2918,36 @@ select {
 
   .header-menu-panel .header-actions .user-role-badge {
     order: 3;
-    margin-top: 4px;
-    padding-top: 9px;
+    margin-top: 3px;
+    padding: 7px 10px;
     border-top: 1px solid var(--border);
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    border-radius: 0 0 7px 7px;
     background: #f8fafc;
-    color: var(--text-secondary);
+    color: var(--text-muted);
+    font-size: 11.5px;
     font-weight: 400;
+    overflow: hidden;
+  }
+
+  .header-menu-panel .header-actions .user-role-badge strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+    color: var(--text-secondary);
+  }
+
+  .header-menu-panel .header-actions .user-role-badge span {
+    flex-shrink: 0;
+    opacity: 0.85;
   }
 
   .header-menu-panel .header-actions .user-role-badge.is-admin {
-    background: var(--primary-light);
+    background: rgba(230, 247, 245, 0.72);
+    color: var(--primary-hover);
+  }
+
+  .header-menu-panel .header-actions .user-role-badge.is-admin strong {
     color: var(--primary-hover);
   }
 }
