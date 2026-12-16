@@ -798,9 +798,12 @@
     return `
       <header class="header-bar">
         <div class="title-group">
-          <div class="title-top">
-            <h2>MonPerjadin</h2>
-            <span class="unit-tag">Dit Prodis Alkes</span>
+          <div class="header-brand">
+            <img src="./favicon.png" alt="Logo Kemenkes" class="header-brand-logo">
+            <div class="header-brand-text">
+              <h2>MonPerjadin</h2>
+              <span class="unit-subtitle">Dit. Prodis Alkes</span>
+            </div>
           </div>
         </div>
 
