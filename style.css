@@ -1444,10 +1444,13 @@ body:has(.modal-backdrop.open) {
     border-radius: var(--radius-md);
   }
 
-  /* Header stacks cleanly on mobile */
+  /* Compact single-row header with hamburger popup menu on mobile */
   .header-bar {
-    flex-direction: column;
-    align-items: stretch;
+    position: relative;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
     gap: 10px;
     margin-bottom: 12px;
     padding-bottom: 12px;
@@ -1460,26 +1463,6 @@ body:has(.modal-backdrop.open) {
   .title-group p,
   .search-helper-text {
     font-size: 11.5px;
-  }
-
-  .header-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .header-actions a,
-  .header-actions button,
-  .header-actions .user-role-badge {
-    width: 100%;
-    justify-content: center;
-    padding: 8px 10px;
-    font-size: 12.5px;
-  }
-
-  .header-actions .refresh-btn {
-    grid-column: 1 / -1;
   }
 
   /* KPI Strip: keep 1 row proportional on tablet/wide mobile (> 525px) */
@@ -2595,15 +2578,32 @@ select {
 
 
 /* ==========================================================================
-   Tabbed Navigation (Rekap & Kalender) — Borderless Soft Hover
+   Header Navigation Wrapper, Tabbed Menu & Mobile Hamburger Popup
    ========================================================================== */
-.view-tabs {
+.header-menu-wrap {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
+}
+
+.hamburger-btn {
+  display: none;
+}
+
+.header-menu-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 12px 0 0;
+  border-right: 1px solid var(--border);
 }
 
 .view-tab-btn {
@@ -2612,7 +2612,7 @@ select {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 15px;
+  padding: 7px 14px;
   min-height: 36px;
   border: none;
   border-radius: var(--radius-sm);
@@ -2648,26 +2648,179 @@ select {
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: -11px;
+  bottom: 0;
   height: 2.5px;
   border-radius: 2px 2px 0 0;
   background: var(--primary);
 }
 
+@keyframes headerMenuPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (max-width: 768px) {
-  .view-tabs {
-    margin-bottom: 12px;
-    padding-bottom: 8px;
+  .header-menu-wrap {
+    position: relative;
+    flex-shrink: 0;
   }
 
-  .view-tab-btn {
-    flex: 1 1 0;
-    min-height: 40px;
+  .hamburger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    color: var(--text-main);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .hamburger-btn:hover,
+  .hamburger-btn.is-open {
+    background: var(--primary-light);
+    border-color: var(--primary-border);
+    color: var(--primary-hover);
+  }
+
+  .hamburger-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .hamburger-icon-open,
+  .hamburger-icon-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hamburger-btn .hamburger-icon-close,
+  .hamburger-btn.is-open .hamburger-icon-open {
+    display: none;
+  }
+
+  .hamburger-btn.is-open .hamburger-icon-close {
+    display: inline-flex;
+  }
+
+  /* Proportional Floating Popup Menu */
+  .header-menu-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 60;
+    width: max-content;
+    min-width: 215px;
+    max-width: min(275px, calc(100vw - 28px));
+    padding: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  }
+
+  .header-menu-panel.is-open {
+    display: flex;
+    animation: headerMenuPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .header-menu-panel .view-tabs {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0 0 6px 0;
+    margin: 0 0 2px 0;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-menu-panel .header-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 100%;
+  }
+
+  /* Borderless popup menu buttons while preserving icons */
+  .header-menu-panel .view-tab-btn,
+  .header-menu-panel .header-actions button,
+  .header-menu-panel .header-actions a,
+  .header-menu-panel .header-actions .user-role-badge {
+    width: 100%;
+    min-height: 38px;
     padding: 8px 12px;
+    justify-content: flex-start;
+    gap: 9px;
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
   }
 
-  .view-tab-btn.is-active::after {
-    bottom: -9px;
+  .header-menu-panel .view-tab-btn.is-active::after {
+    left: 0;
+    right: auto;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    height: auto;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .header-menu-panel .header-actions .refresh-btn {
+    background: transparent;
+    color: var(--primary-hover);
+  }
+
+  .header-menu-panel .header-actions .refresh-btn:hover {
+    background: var(--primary-light);
+    color: var(--primary-hover);
+  }
+
+  .header-menu-panel .header-actions .logout-btn {
+    background: transparent;
+    color: #b91c1c;
+  }
+
+  .header-menu-panel .header-actions .logout-btn:hover {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+
+  .header-menu-panel .header-actions .user-role-badge {
+    order: 3;
+    margin-top: 4px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    background: #f8fafc;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .header-menu-panel .header-actions .user-role-badge.is-admin {
+    background: var(--primary-light);
+    color: var(--primary-hover);
   }
 }
 

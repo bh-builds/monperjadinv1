@@ -48,6 +48,7 @@
     eyeClosed: '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>',
     calendar: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>',
     table: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 9v12"/></svg>',
+    menu: '<svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
     calendarDays: '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>',
     home: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
     refresh: '<svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
@@ -791,18 +792,53 @@
   /* ==========================================================================
      VIEW 2: REKAP PERJALANAN DINAS (#/rekap)
      ========================================================================== */
-  function buildViewTabsHtml(activeRoute) {
+  function buildAppHeaderHtml(activeRoute) {
     const isRekap = activeRoute === 'rekap';
     const isKalender = activeRoute === 'kalender';
     return `
-      <nav class="view-tabs" role="tablist" aria-label="Navigasi Halaman">
-        <a class="view-tab-btn ${isRekap ? 'is-active' : ''}" href="#/rekap" data-nav="rekap" role="tab" aria-selected="${isRekap ? 'true' : 'false'}">
-          ${ICONS.table}<span>Rekap</span>
-        </a>
-        <a class="view-tab-btn ${isKalender ? 'is-active' : ''}" href="#/kalender" data-nav="kalender" role="tab" aria-selected="${isKalender ? 'true' : 'false'}">
-          ${ICONS.calendar}<span>Kalender</span>
-        </a>
-      </nav>
+      <header class="header-bar">
+        <div class="title-group">
+          <div class="title-top">
+            <h2>MonPerjadin</h2>
+            <span class="unit-tag">Dit Prodis Alkes</span>
+          </div>
+        </div>
+
+        <div class="header-menu-wrap" id="headerMenuWrap">
+          <button
+            type="button"
+            class="hamburger-btn"
+            id="mobileMenuBtn"
+            aria-label="Menu Navigasi"
+            aria-expanded="false"
+            aria-controls="headerMenuPanel"
+          >
+            <span class="hamburger-icon-open">${ICONS.menu}</span>
+            <span class="hamburger-icon-close">${ICONS.closeMd}</span>
+          </button>
+
+          <div class="header-menu-panel" id="headerMenuPanel">
+            <nav class="view-tabs" role="tablist" aria-label="Navigasi Halaman">
+              <a class="view-tab-btn ${isRekap ? 'is-active' : ''}" href="#/rekap" data-nav="rekap" role="tab" aria-selected="${isRekap ? 'true' : 'false'}">
+                ${ICONS.table}<span>Rekap</span>
+              </a>
+              <a class="view-tab-btn ${isKalender ? 'is-active' : ''}" href="#/kalender" data-nav="kalender" role="tab" aria-selected="${isKalender ? 'true' : 'false'}">
+                ${ICONS.calendar}<span>Kalender</span>
+              </a>
+            </nav>
+
+            <div class="header-actions">
+              <button type="button" class="refresh-btn" id="refreshBtn">
+                ${ICONS.refresh}<span>Refresh Data</span>
+              </button>
+              <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
+              <button type="button" class="logout-btn" id="logoutBtn" title="Keluar dari sesi">
+                ${ICONS.power}<span>Keluar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
     `;
   }
 
@@ -902,7 +938,7 @@
   }
 
   function mountRekapView(session) {
-    document.title = 'Rekap Perjadin — Dit Prodis Alkes';
+    document.title = 'MonPerjadin — Rekap | Dit Prodis Alkes';
     const root = document.getElementById('appRoot');
     const isAdmin = Boolean(session && session.isAdmin);
 
@@ -927,25 +963,7 @@
 
     root.innerHTML = `
       <div class="container" id="appContainer">
-        <div class="header-bar">
-          <div class="title-group">
-            <div class="title-top">
-              <h2>Rekap Perjalanan Dinas</h2>
-              <span class="unit-tag">Dit Prodis Alkes</span>
-            </div>
-          </div>
-          <div class="header-actions">
-            <button type="button" class="refresh-btn" id="refreshBtn">
-              ${ICONS.refresh}<span>Refresh Data</span>
-            </button>
-            <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
-            <button type="button" class="logout-btn" id="logoutBtn" title="Keluar dari sesi">
-              ${ICONS.power}<span>Keluar</span>
-            </button>
-          </div>
-        </div>
-
-        ${buildViewTabsHtml('rekap')}
+        ${buildAppHeaderHtml('rekap')}
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
           <div class="kpi-card">
@@ -1759,30 +1777,12 @@
      VIEW 3: KALENDER PERJALANAN DINAS (#/kalender)
      ========================================================================== */
   function mountCalendarView(session) {
-    document.title = 'Kalender Perjadin — Dit Prodis Alkes';
+    document.title = 'MonPerjadin — Kalender | Dit Prodis Alkes';
     const root = document.getElementById('appRoot');
 
     root.innerHTML = `
       <div class="container" id="appContainer">
-        <div class="header-bar">
-          <div class="title-group">
-            <div class="title-top">
-              <h2>Kalender Perjalanan Dinas</h2>
-              <span class="unit-tag">Dit Prodis Alkes</span>
-            </div>
-          </div>
-          <div class="header-actions">
-            <button type="button" class="refresh-btn" id="refreshBtn">
-              ${ICONS.refresh}<span>Refresh Data</span>
-            </button>
-            <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
-            <button type="button" class="logout-btn" id="logoutBtn" title="Keluar dari sesi">
-              ${ICONS.power}<span>Keluar</span>
-            </button>
-          </div>
-        </div>
-
-        ${buildViewTabsHtml('kalender')}
+        ${buildAppHeaderHtml('kalender')}
 
         <div class="kpi-strip is-hidden" id="kpiStrip">
           <div class="kpi-card">
@@ -2353,6 +2353,16 @@
     if (modalId === 'deleteConfirmModal') state.activeDeleteTrip = null;
   }
 
+  function closeMobileHeaderMenu() {
+    const panel = document.getElementById('headerMenuPanel');
+    const btn = document.getElementById('mobileMenuBtn');
+    if (panel) panel.classList.remove('is-open');
+    if (btn) {
+      btn.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
   function closeAllModals() {
     closeModalById('deleteConfirmModal');
     closeModalById('editTripModal');
@@ -2360,23 +2370,43 @@
   }
 
   document.addEventListener('click', (e) => {
+    const mobileMenuBtn = e.target.closest('#mobileMenuBtn');
+    if (mobileMenuBtn) {
+      e.stopPropagation();
+      const panel = document.getElementById('headerMenuPanel');
+      if (panel) {
+        const nextOpen = !panel.classList.contains('is-open');
+        panel.classList.toggle('is-open', nextOpen);
+        mobileMenuBtn.classList.toggle('is-open', nextOpen);
+        mobileMenuBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      }
+      return;
+    }
+
     const navTrigger = e.target.closest('[data-nav]');
     if (navTrigger) {
       e.preventDefault();
+      closeMobileHeaderMenu();
       closeAllModals();
       navigateTo(navTrigger.dataset.nav);
       return;
     }
 
     if (e.target.closest('#refreshBtn') || e.target.closest('[data-action="retry-fetch"]')) {
+      closeMobileHeaderMenu();
       fetchSheetData(true);
       return;
     }
 
     if (e.target.closest('#logoutBtn')) {
+      closeMobileHeaderMenu();
       closeAllModals();
       MonAuth.logout('');
       return;
+    }
+
+    if (!e.target.closest('#headerMenuWrap')) {
+      closeMobileHeaderMenu();
     }
 
     const closeBtn = e.target.closest('[data-close-modal]');
@@ -2392,6 +2422,11 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    const headerMenuPanel = document.getElementById('headerMenuPanel');
+    if (headerMenuPanel && headerMenuPanel.classList.contains('is-open')) {
+      closeMobileHeaderMenu();
+      return;
+    }
     const delModal = document.getElementById('deleteConfirmModal');
     if (delModal && delModal.classList.contains('open')) {
       closeModalById('deleteConfirmModal');
@@ -2416,6 +2451,11 @@
   });
 
   global.addEventListener('hashchange', syncRoute);
+  global.addEventListener('resize', () => {
+    if (global.innerWidth > 768) {
+      closeMobileHeaderMenu();
+    }
+  });
   global.addEventListener('pageshow', () => {
     syncRoute();
     const refreshBtn = document.getElementById('refreshBtn');
