@@ -66,13 +66,57 @@
     sortAsc: '<svg class="ui-icon sort-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>',
     sortDesc: '<svg class="ui-icon sort-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     edit: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
-    trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>'
+    trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
+    sun: '<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m5.28 5.28 1.42 1.42"/><path d="m17.3 17.3 1.42 1.42"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m5.28 18.72 1.42-1.42"/><path d="m17.3 6.7 1.42-1.42"/></svg>',
+    moon: '<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>'
   });
 
   const NUM_FMT = new Intl.NumberFormat('id-ID');
   const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
   const escapeHtml = (str) => String(str == null ? '' : str).replace(/[&<>"']/g, ch => ESC_MAP[ch]);
+
+  const THEME_STORAGE_KEY = 'monperjadin_theme';
+
+  function getSavedTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch (_e) {}
+    return 'light';
+  }
+
+  function applyTheme(theme) {
+    const resolved = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, resolved);
+    } catch (_e) {}
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      const isDark = resolved === 'dark';
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('title', isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+      btn.classList.toggle('is-dark', isDark);
+    });
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  function buildThemeToggleHtml(idAttr = 'themeToggleBtn') {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return `<button type="button" class="theme-toggle-btn${isDark ? ' is-dark' : ''}" id="${idAttr}" data-action="toggle-theme" role="switch" aria-checked="${isDark ? 'true' : 'false'}" aria-label="Ganti tema gelap atau terang" title="${isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}">
+      <span class="theme-toggle-track" aria-hidden="true">
+        <span class="theme-toggle-thumb"></span>
+        <span class="theme-toggle-slot theme-toggle-slot-sun">${ICONS.sun}</span>
+        <span class="theme-toggle-slot theme-toggle-slot-moon">${ICONS.moon}</span>
+      </span>
+    </button>`;
+  }
+
+  applyTheme(getSavedTheme());
   const formatNumber = (val) => (!val || Number(val) === 0) ? '-' : NUM_FMT.format(Number(val));
   const formatGroupLabel = (dim, key) => (dim === 'helperMonth' && MONTH_ID_MAP[key]) ? MONTH_ID_MAP[key] : key;
 
@@ -581,7 +625,10 @@
     }
 
     state.isFetching = true;
-    if (refreshBtn) refreshBtn.disabled = true;
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add('is-loading');
+    }
 
     try {
       const result = await MonAuth.apiPost(
@@ -625,7 +672,10 @@
     } finally {
       state.isFetching = false;
       const activeRefreshBtn = document.getElementById('refreshBtn');
-      if (activeRefreshBtn) activeRefreshBtn.disabled = false;
+      if (activeRefreshBtn) {
+        activeRefreshBtn.disabled = false;
+        activeRefreshBtn.classList.remove('is-loading');
+      }
     }
   }
 
@@ -834,6 +884,7 @@
               <button type="button" class="refresh-btn" id="refreshBtn">
                 ${ICONS.refresh}<span>Refresh Data</span>
               </button>
+              ${buildThemeToggleHtml('themeToggleBtn')}
               <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
               <button type="button" class="logout-btn" id="logoutBtn" title="Keluar dari sesi">
                 ${ICONS.power}<span>Keluar</span>
@@ -2392,6 +2443,12 @@
       closeMobileHeaderMenu();
       closeAllModals();
       navigateTo(navTrigger.dataset.nav);
+      return;
+    }
+
+    if (e.target.closest('[data-action="toggle-theme"]')) {
+      e.stopPropagation();
+      toggleTheme();
       return;
     }
 
