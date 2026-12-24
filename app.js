@@ -1,833 +1,4 @@
-/* MonPerjadin v1 (Merged with AI Studio features — strict CSP compliant) */
-(function () {
-  'use strict';
-
-  const SHELL_HTML = `<header class="site-header" id="siteHeader">
-    <div class="header-inner">
-      <div class="header-brand-row">
-        <a class="brand-lockup" href="#rekap"  data-ev-click="switchTab('rekap'); return false;">
-          <img src="./favicon.png" alt="Logo Kemenkes" class="brand-logo">
-          <div class="brand-text">
-            <span class="brand-title">Mon<span class="brand-accent">Perjadin</span></span>
-            <span class="brand-subtitle">Dit Prodis Alkes</span>
-          </div>
-        </a>
-        <button type="button" class="mobile-menu-btn" id="mobileMenuToggleBtn"  data-ev-click="toggleMobileMenu()" aria-expanded="false" aria-controls="headerMenuPanel" aria-label="Buka menu navigasi">
-          <svg class="ui-icon icon-hamburger" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
-          <svg class="ui-icon icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <div class="header-menu-panel" id="headerMenuPanel">
-        <div class="header-nav-group">
-          <div class="mobile-section-label">Navigasi Utama</div>
-          <div class="header-divider" aria-hidden="true"></div>
-          <nav class="header-nav" aria-label="Navigasi utama">
-            <button type="button" class="nav-tab active" id="tabBtnRekap" data-tab="rekap"  data-ev-click="switchTab('rekap')" aria-current="page">
-              <span class="nav-tab-content"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg><span>Rekap</span></span>
-            </button>
-            <button type="button" class="nav-tab" id="tabBtnKalender" data-tab="kalender"  data-ev-click="switchTab('kalender')">
-              <span class="nav-tab-content"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span>Kalender</span></span>
-            </button>
-            <button type="button" class="nav-tab" id="tabBtnSuratTugas" data-tab="surat-tugas"  data-ev-click="switchTab('surat-tugas')">
-              <span class="nav-tab-content"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Surat Tugas</span></span>
-            </button>
-          </nav>
-        </div>
-        <div class="header-actions">
-          <div class="mobile-section-label">Tampilan &amp; Data</div>
-          <div class="header-theme-row">
-            <span class="mobile-menu-label">Tema Tampilan</span>
-            <div class="theme-toggle-group" role="group" aria-label="Pilih tema tampilan">
-              <button type="button" class="theme-toggle-btn" data-theme-choice="light"  data-ev-click="window.MonTheme.setTheme('light')" title="Mode Terang" aria-label="Mode Terang" aria-pressed="false">
-                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-              </button>
-              <button type="button" class="theme-toggle-btn" data-theme-choice="dark"  data-ev-click="window.MonTheme.setTheme('dark')" title="Mode Gelap" aria-label="Mode Gelap" aria-pressed="false">
-                <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
-              </button>
-            </div>
-          </div>
-          <button type="button" class="refresh-btn" id="refreshBtn"  data-ev-click="handleRefreshClick()">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>Refresh Data</span>
-          </button>
-          <div class="header-account-group">
-            <span class="user-role-badge" id="userRoleBadge" title="Status Akun"></span>
-            <button type="button" class="logout-btn"  data-ev-click="handleLogout()" title="Keluar dari sesi">
-              <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span>Keluar</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="page-shell" id="appContainer">
-    <!-- TAB 1: REKAP PERJALANAN DINAS -->
-    <section id="viewRekap" class="view-panel">
-      <div class="page-intro">
-        <h1 class="page-intro-title">Rekap Perjalanan Dinas</h1>
-        <p class="page-intro-sub">Monitoring realisasi anggaran &amp; frekuensi perjalanan dinas pegawai</p>
-      </div>
-
-      <div class="kpi-strip" id="rekapKpiStrip" data-init-hidden="1">
-        <div class="kpi-card">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Pegawai</span>
-            <span class="kpi-value" id="rekapKpiParticipants">0</span>
-          </div>
-        </div>
-        <div class="kpi-card lime">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Jumlah Perjadin</span>
-            <span class="kpi-value" id="rekapKpiTrips">0</span>
-          </div>
-        </div>
-        <div class="kpi-card highlight">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Total Realisasi</span>
-            <span class="kpi-value" id="rekapKpiTotal">Rp 0</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="controls controls-rekap">
-        <div class="controls-search-col">
-          <label class="control-label" for="rekapSearchInput">Cari Pegawai</label>
-          <div class="search-box">
-            <span class="search-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-            <input type="search" id="rekapSearchInput" placeholder="Cari Nama / NIP..."  data-ev-input="handleRekapSearch()">
-            <button type="button" class="clear-search" id="rekapClearSearchBtn"  data-ev-click="clearRekapSearch()" title="Hapus pencarian" aria-label="Hapus pencarian"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-          </div>
-        </div>
-
-        <div class="controls-left">
-          <div class="control-group">
-            <label class="control-label" for="colDimension">Kelompokkan</label>
-            <select id="colDimension"  data-ev-change="resetSortAndRender()">
-              <option value="helperMonth" selected>Bulan</option>
-              <option value="lokus">Tujuan</option>
-              <option value="none">Total Saja</option>
-            </select>
-          </div>
-
-          <div class="control-group column-chips-group">
-            <details class="column-disclosure">
-              <summary>Tampilkan Kolom</summary>
-            </details>
-            <span class="control-label column-heading">Tampilkan Kolom</span>
-            <div class="column-chip-grid">
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx" id="chkNip" type="checkbox" checked  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkNip">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>NIP</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkUh">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Uang Harian (UHx)</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkTransport">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Transport</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkPenginapan">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Hotel / Penginapan</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkRepresentatif" type="checkbox" value="representatif"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkRepresentatif">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Representatif</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkDurasi">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Durasi (Hari)</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count"  data-ev-change="renderPivot()">
-                <label class="cbx" for="chkCount">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Jumlah Perjadin</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
-        <p class="search-helper-text">Klik nama pegawai untuk melihat rincian perjalanan • Klik judul kolom untuk mengurutkan</p>
-      </div>
-
-      <div class="table-wrapper" id="rekapTableContainer" data-init-hidden="1">
-        <table id="pivotTable"></table>
-      </div>
-      <div class="pivot-sticky-header" id="pivotStickyHeader" aria-hidden="true">
-        <div class="pivot-sticky-header-scroll" id="pivotStickyHeaderScroll">
-          <table id="pivotStickyTable"></table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: KALENDER PERJALANAN DINAS -->
-    <section id="viewKalender" class="view-panel" data-init-hidden="1">
-      <div class="page-intro">
-        <h1 class="page-intro-title">Kalender Perjalanan Dinas</h1>
-        <p class="page-intro-sub">Jadwal harian, mingguan, dan bulanan pegawai bertugas</p>
-      </div>
-
-      <div class="kpi-strip" id="calKpiStrip" data-init-hidden="1">
-        <div class="kpi-card">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label" id="calKpiParticipantsLabel">Pegawai Bertugas</span>
-            <span class="kpi-value" id="calKpiParticipants">0</span>
-          </div>
-        </div>
-        <div class="kpi-card lime">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label" id="calKpiTripsLabel">Jumlah Perjadin</span>
-            <span class="kpi-value" id="calKpiTrips">0</span>
-          </div>
-        </div>
-        <div class="kpi-card highlight">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label" id="calKpiTotalLabel">Total Realisasi</span>
-            <span class="kpi-value" id="calKpiTotal">Rp 0</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="controls controls-calendar">
-        <div class="controls-search-col">
-          <label class="control-label" for="calSearchInput">Pencarian</label>
-          <div class="search-box">
-            <span class="search-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-            <input type="search" id="calSearchInput" placeholder="Nama, NIP, Tujuan..."  data-ev-input="handleCalendarSearch()">
-            <button type="button" class="clear-search" id="calClearSearchBtn"  data-ev-click="clearCalendarSearch()" title="Hapus pencarian" aria-label="Hapus pencarian"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-          </div>
-        </div>
-
-        <div class="controls-right">
-          <div class="control-group">
-            <label class="control-label" for="viewModeSelect">Tampilan</label>
-            <select id="viewModeSelect"  data-ev-change="onViewModeChange()">
-              <option value="daily" selected>Harian (Daily)</option>
-              <option value="weekly">Mingguan (Weekly)</option>
-              <option value="monthly">Bulanan (Monthly)</option>
-            </select>
-          </div>
-
-          <div class="control-group">
-            <label class="control-label" for="lokusFilter">Tujuan</label>
-            <select id="lokusFilter"  data-ev-change="renderCalendarView()">
-              <option value="">Semua Tujuan</option>
-            </select>
-          </div>
-
-          <div class="control-group period-group">
-            <span class="control-label">Periode</span>
-            <div class="period-controls">
-              <button type="button" class="nav-btn"  data-ev-click="stepPeriod(-1)" title="Sebelumnya" aria-label="Sebelumnya"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-
-              <input type="date" id="datePicker"  data-ev-change="onDatePickerChange()" aria-label="Pilih Tanggal">
-
-              <select id="monthSelect"  data-ev-change="onMonthYearChange()" data-init-hidden="1" aria-label="Pilih Bulan"></select>
-              <select id="yearSelect"  data-ev-change="onMonthYearChange()" data-init-hidden="1" aria-label="Pilih Tahun"></select>
-
-              <button type="button" class="nav-btn"  data-ev-click="stepPeriod(1)" title="Berikutnya" aria-label="Berikutnya"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-            </div>
-            <span class="period-badge" id="weekRangeBadge" data-init-hidden="1">-</span>
-          </div>
-        </div>
-        <p class="search-helper-text">Pilih tampilan harian, mingguan, atau bulanan untuk memantau jadwal perjalanan dinas pegawai</p>
-      </div>
-
-      <div class="daily-wrapper" id="dailyContainer" data-init-hidden="1"></div>
-
-      <div class="calendar-wrapper" id="calendarContainer" data-init-hidden="1">
-        <div class="calendar-weekdays">
-          <div class="weekday-header">Senin</div>
-          <div class="weekday-header">Selasa</div>
-          <div class="weekday-header">Rabu</div>
-          <div class="weekday-header">Kamis</div>
-          <div class="weekday-header">Jumat</div>
-          <div class="weekday-header weekend">Sabtu</div>
-          <div class="weekday-header weekend">Minggu</div>
-        </div>
-        <div class="calendar-grid" id="calendarGrid"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: SURAT TUGAS -->
-    <section id="viewSuratTugas" class="view-panel" data-init-hidden="1">
-      <div class="page-intro">
-        <h1 class="page-intro-title">Surat Tugas</h1>
-        <p class="page-intro-sub">Daftar penugasan dikelompokkan berdasarkan Nomor Surat Tugas (NoST)</p>
-      </div>
-
-      <div class="kpi-strip" id="stKpiStrip" data-init-hidden="1">
-        <div class="kpi-card">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Jumlah ST</span>
-            <span class="kpi-value" id="stKpiCount">0</span>
-          </div>
-        </div>
-        <div class="kpi-card lime">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Total Peserta</span>
-            <span class="kpi-value" id="stKpiParticipants">0</span>
-          </div>
-        </div>
-        <div class="kpi-card highlight">
-          <div class="kpi-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
-          <div class="kpi-meta">
-            <span class="kpi-label">Total Realisasi</span>
-            <span class="kpi-value" id="stKpiTotal">Rp 0</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="controls controls-st">
-        <div class="controls-search-col">
-          <label class="control-label" for="stSearchInput">Cari Surat Tugas</label>
-          <div class="search-box">
-            <span class="search-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-            <input type="search" id="stSearchInput" placeholder="Cari No. ST / No. SPD / Tujuan / Nama..."  data-ev-input="handleStSearch()">
-            <button type="button" class="clear-search" id="stClearSearchBtn"  data-ev-click="clearStSearch()" title="Hapus pencarian" aria-label="Hapus pencarian"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-          </div>
-        </div>
-
-        <div class="control-group">
-          <label class="control-label" for="stMonthFilter">Bulan</label>
-          <select id="stMonthFilter"  data-ev-change="renderSuratTugas()">
-            <option value="">Semua Bulan</option>
-          </select>
-        </div>
-
-        <div class="st-toolbar-action">
-          <button type="button" class="add-st-btn" id="addStBtn"  data-ev-click="openTambahStModal()" data-init-hidden="1">
-            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Tambah ST</span>
-          </button>
-        </div>
-
-        <p class="search-helper-text">Klik baris Surat Tugas untuk melihat daftar peserta &amp; biaya • Klik judul kolom untuk mengurutkan</p>
-      </div>
-
-      <div class="table-wrapper" id="stTableContainer" data-init-hidden="1">
-        <table id="stTable"></table>
-      </div>
-    </section>
-
-    <div id="status"><div class="spinner"></div><span>Memuat data spreadsheet...</span></div>
-
-    <footer class="site-footer" id="siteFooter">
-      <p class="site-footer-text">
-        MonPerjadin — Direktorat Produksi dan Distribusi Alat Kesehatan<br>
-        build by Budi Hermawan · © 2026
-      </p>
-    </footer>
-  </main>
-
-  <!-- Unified Detail Modal (Participant Detail from Rekap & Day Detail from Kalender) -->
-  <div class="modal-backdrop" id="detailModal"  data-ev-click="handleBackdropClick(event)">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="detailModalTitle">Rincian Perjalanan Dinas</h3>
-          <span id="detailModalSubtitle">-</span>
-        </div>
-        <button type="button" class="modal-close"  data-ev-click="closeDetailModal()" title="Tutup" aria-label="Tutup"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <div class="modal-summary" id="detailModalSummary"></div>
-      <div class="modal-body">
-        <table class="detail-table" id="modalDetailTable"></table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Secondary Modal: Edit Perjalanan Dinas (Admin Only) -->
-  <div class="modal-backdrop sub-modal-backdrop" id="editTripModal"  data-ev-click="handleSubModalBackdrop(event, 'editTripModal')">
-    <div class="modal-card sub-modal-card edit-trip-modal-card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="editModalTitle">Edit Perjalanan Dinas</h3>
-          <span id="editModalSubtitle">-</span>
-        </div>
-        <button type="button" class="modal-close"  data-ev-click="closeEditModal()" title="Tutup" aria-label="Tutup"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <form id="editTripForm"  data-ev-submit="submitEditTrip(event)">
-        <div class="modal-body form-modal-body">
-          <div class="form-grid-2">
-            <div class="form-row-2col full-span">
-              <div class="form-group">
-                <label for="editLinkST">Nomor Surat Tugas</label>
-                <input type="text" id="editLinkST" placeholder="Isi nomor Tugas (sesuai portal e-office)">
-              </div>
-              <div class="form-group">
-                <label for="editNoSPD">Nomor SPD</label>
-                <input type="text" id="editNoSPD" placeholder="Opsional...">
-              </div>
-            </div>
-
-            <div class="form-row-dates-durasi full-span">
-              <div class="form-group">
-                <label for="editBerangkat">Berangkat</label>
-                <input type="date" id="editBerangkat" required  data-ev-input="recalcEditDuration()"  data-ev-change="recalcEditDuration()">
-              </div>
-
-              <div class="form-group">
-                <label for="editPulang">Pulang</label>
-                <input type="date" id="editPulang" required  data-ev-input="recalcEditDuration()"  data-ev-change="recalcEditDuration()">
-              </div>
-
-              <div class="form-group form-group-durasi">
-                <label for="editDurasi">Durasi<span class="durasi-unit-suffix"> (Hari)</span></label>
-                <input type="text" id="editDurasi" class="durasi-readonly-input" readonly tabindex="-1" aria-readonly="true" title="Otomatis dihitung dari Pulang - Berangkat">
-              </div>
-            </div>
-
-            <div class="form-row-lokus-ket full-span">
-              <div class="form-group">
-                <label for="editLokus">Tujuan</label>
-                <div class="combo-wrap" id="editLokusComboWrap">
-                  <div class="combo-input-shell">
-                    <input type="text" id="editLokus" required placeholder="Pilih atau ketik tujuan..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="editLokusComboMenu"  data-ev-input="handleLokusInput('edit')"  data-ev-focus="openLokusCombo('edit')"  data-ev-keydown="handleLokusKeydown(event, 'edit')">
-                    <button type="button" class="combo-clear-btn" id="editLokusClearBtn"  data-ev-click="clearLokusInput('edit')" title="Hapus tujuan" aria-label="Hapus tujuan" data-init-hidden="1"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-                    <button type="button" class="combo-chevron-btn" id="editLokusToggleBtn"  data-ev-click="toggleLokusCombo('edit')" title="Tampilkan daftar tujuan" aria-label="Tampilkan daftar tujuan" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                  </div>
-                  <ul class="combo-menu" id="editLokusComboMenu" role="listbox" aria-label="Daftar tujuan"></ul>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="editKeterangan">Keterangan</label>
-                <input type="text" id="editKeterangan" placeholder="Opsional...">
-              </div>
-            </div>
-
-            <div class="edit-section-label">Uang Harian &amp; Transport</div>
-
-            <div class="form-row-2col full-span">
-              <div class="form-group">
-                <label for="editUh">UH / Hari (Rp)</label>
-                <input type="text" id="editUh" class="currency-input" inputmode="numeric" autocomplete="off" required  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-
-              <div class="form-group">
-                <label for="editUhx">UHx Otomatis (Durasi &times; UH)</label>
-                <input type="text" id="editUhx" class="auto-calc-input" readonly tabindex="-1" aria-readonly="true" value="0">
-              </div>
-            </div>
-
-            <div class="form-row-2col full-span">
-              <div class="form-group">
-                <label for="editTrLokal">TR Lokal (Rp)</label>
-                <input type="text" id="editTrLokal" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-
-              <div class="form-group">
-                <label for="editTrBandara">TR Bandara (Rp)</label>
-                <input type="text" id="editTrBandara" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-            </div>
-
-            <div class="form-row-2col full-span">
-              <div class="form-group">
-                <label for="editTrKab1">TR Kab 1 (Rp)</label>
-                <input type="text" id="editTrKab1" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-
-              <div class="form-group">
-                <label for="editTrKab2">TR Kab 2 (Rp)</label>
-                <input type="text" id="editTrKab2" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-            </div>
-
-            <div class="edit-section-label">Penginapan &amp; Lainnya</div>
-
-            <div class="form-row-hotel full-span">
-              <div class="form-group">
-                <label for="editDurasiHotel">Durasi Hotel</label>
-                <input type="number" id="editDurasiHotel" min="0" step="1" inputmode="numeric"  data-ev-input="recalcEditTotal()"  data-ev-change="recalcEditTotal()">
-              </div>
-
-              <div class="form-group">
-                <label for="editHotelHari">Hotel / Hari (Rp)</label>
-                <input type="text" id="editHotelHari" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-
-              <div class="form-group hotel-total-group">
-                <label for="editHotelTotal">Hotel Total (Rp)</label>
-                <input type="text" id="editHotelTotal" class="auto-calc-input" readonly tabindex="-1" aria-readonly="true" value="0">
-              </div>
-            </div>
-
-            <div class="form-row-2col full-span">
-              <div class="form-group">
-                <label for="editPenginapan30">Penginapan 30% (Rp)</label>
-                <input type="text" id="editPenginapan30" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-
-              <div class="form-group">
-                <label for="editRepresentatif">Representatif (Rp)</label>
-                <input type="text" id="editRepresentatif" class="currency-input" inputmode="numeric" autocomplete="off"  data-ev-input="handleCurrencyInput(this)"  data-ev-blur="handleCurrencyBlur(this)">
-              </div>
-            </div>
-
-            <div class="form-group full-span">
-              <div class="edit-total-banner">
-                <span>Total Biaya Perjalanan Dinas:</span>
-                <strong id="editTotalPreview">Rp 0</strong>
-              </div>
-            </div>
-          </div>
-          <div class="modal-form-error" id="editFormError" role="alert"></div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary" id="editCancelBtn"  data-ev-click="closeEditModal()">Batal</button>
-          <button type="submit" class="btn-primary" id="editSaveBtn">Simpan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Secondary Modal: Konfirmasi Hapus Data (Admin Only) -->
-  <div class="modal-backdrop sub-modal-backdrop" id="deleteConfirmModal"  data-ev-click="handleSubModalBackdrop(event, 'deleteConfirmModal')">
-    <div class="modal-card sub-modal-card confirm-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="deleteModalTitle">Konfirmasi Hapus Data</h3>
-          <span>Tindakan ini akan menghapus baris secara permanen dari spreadsheet</span>
-        </div>
-        <button type="button" class="modal-close"  data-ev-click="closeDeleteModal()" title="Tutup" aria-label="Tutup"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <div class="modal-body">
-        <div class="delete-summary-box" id="deleteSummaryBox"></div>
-        <div class="modal-form-error" id="deleteFormError" role="alert"></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-secondary" id="deleteCancelBtn"  data-ev-click="closeDeleteModal()">Batal</button>
-        <button type="button" class="btn-danger" id="deleteConfirmBtn"  data-ev-click="confirmDeleteTrip()">Ya, Hapus Data</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Secondary Modal: Tambah Surat Tugas (Admin Only) -->
-  <div class="modal-backdrop sub-modal-backdrop" id="tambahStModal"  data-ev-click="handleSubModalBackdrop(event, 'tambahStModal')">
-    <div class="modal-card sub-modal-card tambah-st-modal-card" role="dialog" aria-modal="true" aria-labelledby="tambahStModalTitle">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="tambahStModalTitle">Tambah Surat Tugas</h3>
-          <span>Tambahkan satu atau beberapa pegawai dari daftar listpegawai ke data perjalanan dinas</span>
-        </div>
-        <button type="button" class="modal-close"  data-ev-click="closeTambahStModal()" title="Tutup" aria-label="Tutup"><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <form id="tambahStForm"  data-ev-submit="submitTambahSt(event)">
-        <div class="modal-body form-modal-body tambah-st-modal-body">
-          <div class="form-grid-2">
-            <div class="form-group full-span">
-              <label for="addStLinkST">Nomor Surat Tugas</label>
-              <input type="text" id="addStLinkST" placeholder="Isi nomor Tugas (sesuai portal e-office)">
-            </div>
-
-            <div class="form-row-dates-durasi full-span">
-              <div class="form-group">
-                <label for="addStBerangkat">Berangkat</label>
-                <input type="date" id="addStBerangkat" required  data-ev-input="recalcAddStDuration()"  data-ev-change="recalcAddStDuration()">
-              </div>
-
-              <div class="form-group">
-                <label for="addStPulang">Pulang</label>
-                <input type="date" id="addStPulang" required  data-ev-input="recalcAddStDuration()"  data-ev-change="recalcAddStDuration()">
-              </div>
-
-              <div class="form-group form-group-durasi">
-                <label for="addStDurasi">Durasi<span class="durasi-unit-suffix"> (Hari)</span></label>
-                <input type="text" id="addStDurasi" class="durasi-readonly-input" readonly tabindex="-1" aria-readonly="true" value="-" title="Otomatis dihitung dari Pulang - Berangkat">
-              </div>
-            </div>
-
-            <div class="form-row-lokus-ket full-span">
-              <div class="form-group">
-                <label for="addStLokus">Tujuan</label>
-                <div class="combo-wrap" id="lokusComboWrap">
-                  <div class="combo-input-shell">
-                    <input type="text" id="addStLokus" required placeholder="Pilih atau ketik tujuan..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lokusComboMenu"  data-ev-input="handleLokusInput('add')"  data-ev-focus="openLokusCombo('add')"  data-ev-keydown="handleLokusKeydown(event, 'add')">
-                    <button type="button" class="combo-clear-btn" id="lokusClearBtn"  data-ev-click="clearLokusInput('add')" title="Hapus tujuan" aria-label="Hapus tujuan" data-init-hidden="1"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-                    <button type="button" class="combo-chevron-btn" id="lokusToggleBtn"  data-ev-click="toggleLokusCombo('add')" title="Tampilkan daftar tujuan" aria-label="Tampilkan daftar tujuan" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                  </div>
-                  <ul class="combo-menu" id="lokusComboMenu" role="listbox" aria-label="Daftar tujuan"></ul>
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="addStKeterangan">Keterangan</label>
-                <input type="text" id="addStKeterangan" placeholder="Opsional...">
-              </div>
-            </div>
-
-            <div class="form-group full-span pegawai-picker-group">
-              <div class="pegawai-picker-header">
-                <label for="pegawaiSearchInput">Pegawai (listpegawai)</label>
-                <div class="pegawai-header-meta">
-                  <span class="pegawai-count-text" id="pegawaiSelectedCount">0 dipilih</span>
-                  <button type="button" class="pegawai-action-link is-danger" id="pegawaiClearSelectedBtn"  data-ev-click="clearAllSelectedPegawai()" data-init-hidden="1">Reset</button>
-                </div>
-              </div>
-
-              <div class="combo-wrap" id="pegawaiComboWrap">
-                <div class="combo-input-shell has-leading-icon">
-                  <span class="search-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-                  <input type="text" id="pegawaiSearchInput" placeholder="Cari &amp; pilih pegawai..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pegawaiComboMenu"  data-ev-input="handlePegawaiComboInput()"  data-ev-focus="openPegawaiCombo()"  data-ev-keydown="handlePegawaiComboKeydown(event)">
-                  <button type="button" class="combo-clear-btn" id="pegawaiClearSearchBtn"  data-ev-click="clearPegawaiInput()" title="Hapus pencarian" aria-label="Hapus pencarian" data-init-hidden="1"><svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-                  <button type="button" class="combo-chevron-btn" id="pegawaiToggleBtn"  data-ev-click="togglePegawaiCombo()" title="Tampilkan daftar pegawai" aria-label="Tampilkan daftar pegawai" tabindex="-1"><svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                </div>
-                <ul class="combo-menu" id="pegawaiComboMenu" role="listbox" aria-label="Daftar pegawai"></ul>
-              </div>
-
-              <div class="pegawai-selected-chips" id="pegawaiSelectedChips">
-                <table class="pegawai-selected-table" aria-label="Daftar pegawai terpilih">
-                  <thead>
-                    <tr>
-                      <th class="col-peg-no" scope="col">No</th>
-                      <th class="col-peg-nama" scope="col">Nama</th>
-                      <th class="col-peg-nip" scope="col">NIP</th>
-                      <th class="col-peg-action" scope="col" aria-label="Hapus"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr class="pegawai-empty-row"><td colspan="4">Belum ada pegawai dipilih</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <span class="pegawai-helper-note">Klik baris pegawai atau ikon <strong>+</strong> di dropdown untuk menambahkan. Biaya (UH, Transport, Hotel, Representatif) otomatis diisi 0 dan dapat dilengkapi lewat Edit.</span>
-            </div>
-          </div>
-          <div class="modal-form-error" id="addStFormError" role="alert"></div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn-secondary" id="addStCancelBtn"  data-ev-click="closeTambahStModal()">Batal</button>
-          <button type="submit" class="btn-primary" id="addStSaveBtn">Simpan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  `;
-
-  const LOGIN_HTML = `
-    <div class="login-gate">
-      <div class="login-card">
-        <div class="login-brand">
-          <img src="./favicon.png" alt="Logo Kemenkes">
-          <div>
-            <h1>Monitoring Perjalanan Dinas</h1>
-            <p class="login-subtitle">Dit Prodis Alkes — Kementerian Kesehatan RI</p>
-          </div>
-        </div>
-        <div id="loginErrorBox" class="login-error is-hidden" role="alert"></div>
-        <form id="loginGateForm" novalidate>
-          <div class="login-field">
-            <label for="loginUsername">Username</label>
-            <input type="text" id="loginUsername" name="username" autocomplete="username" placeholder="Masukkan username" required>
-          </div>
-          <div class="login-field">
-            <label for="loginPassword">Password</label>
-            <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Masukkan password" required>
-          </div>
-          <button type="submit" id="loginSubmitBtn" class="login-submit-btn">Masuk</button>
-        </form>
-        <div class="login-theme-row">
-          <button type="button" id="loginThemeToggle" class="theme-toggle-btn" title="Ganti Tema">☀ / ☾</button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  function showLoginGate() {
-    const loginHost = document.getElementById('loginGateHost');
-    const shellHost = document.getElementById('appShellHost');
-    if (shellHost) shellHost.classList.add('is-hidden');
-    if (!loginHost) return;
-    loginHost.innerHTML = LOGIN_HTML;
-    loginHost.classList.remove('is-hidden');
-
-    const themeBtn = document.getElementById('loginThemeToggle');
-    if (themeBtn && window.MonTheme) {
-      themeBtn.addEventListener('click', function () {
-        window.MonTheme.toggleTheme();
-      });
-    }
-
-    const form = document.getElementById('loginGateForm');
-    const errBox = document.getElementById('loginErrorBox');
-    const submitBtn = document.getElementById('loginSubmitBtn');
-    if (form) {
-      form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const u = (document.getElementById('loginUsername').value || '').trim();
-        const p = (document.getElementById('loginPassword').value || '').trim();
-        if (!u || !p) {
-          errBox.textContent = 'Username dan password wajib diisi.';
-          errBox.classList.remove('is-hidden');
-          return;
-        }
-        errBox.classList.add('is-hidden');
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Memproses...';
-        try {
-          const res = await window.MonAuth.apiPost('login', { username: u, password: p }, { skipAuth: true });
-          if (res && res.status === 'success' && res.token) {
-            window.MonAuth.setSession({ token: res.token, username: (res.user && res.user.username) || u, isAdmin: Boolean(res.user ? res.user.isAdmin : res.isAdmin), exp: res.exp });
-            window.location.reload();
-          } else {
-            errBox.textContent = (res && res.message) ? res.message : 'Login gagal.';
-            errBox.classList.remove('is-hidden');
-          }
-        } catch (err) {
-          errBox.textContent = (err && err.message) ? err.message : 'Gagal terhubung ke server.';
-          errBox.classList.remove('is-hidden');
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Masuk';
-        }
-      });
-    }
-    if (window.MonAuth && typeof window.MonAuth.prewarm === 'function') {
-      window.MonAuth.prewarm();
-    }
-  }
-
-  function bindCspEvents(root) {
-    root.querySelectorAll('[data-init-hidden="1"]').forEach(function (el) {
-      el.classList.add('is-hidden');
-      el.removeAttribute('data-init-hidden');
-    });
-
-    const dispatch = function (expr, el, event) {
-      switch (expr) {
-        case 'clearAllSelectedPegawai()': return clearAllSelectedPegawai();
-        case 'clearCalendarSearch()': return clearCalendarSearch();
-        case "clearLokusInput('add')": return clearLokusInput('add');
-        case "clearLokusInput('edit')": return clearLokusInput('edit');
-        case 'clearPegawaiInput()': return clearPegawaiInput();
-        case 'clearRekapSearch()': return clearRekapSearch();
-        case 'clearStSearch()': return clearStSearch();
-        case 'closeDeleteModal()': return closeDeleteModal();
-        case 'closeDetailModal()': return closeDetailModal();
-        case 'closeEditModal()': return closeEditModal();
-        case 'closeTambahStModal()': return closeTambahStModal();
-        case 'confirmDeleteTrip()': return confirmDeleteTrip();
-        case 'handleBackdropClick(event)': return handleBackdropClick(event);
-        case 'handleCalendarSearch()': return handleCalendarSearch();
-        case 'handleCurrencyBlur(this)': return handleCurrencyBlur(el);
-        case 'handleCurrencyInput(this)': return handleCurrencyInput(el);
-        case 'handleLogout()': return handleLogout();
-        case "handleLokusInput('add')": return handleLokusInput('add');
-        case "handleLokusInput('edit')": return handleLokusInput('edit');
-        case "handleLokusKeydown(event, 'add')": return handleLokusKeydown(event, 'add');
-        case "handleLokusKeydown(event, 'edit')": return handleLokusKeydown(event, 'edit');
-        case 'handlePegawaiComboInput()': return handlePegawaiComboInput();
-        case 'handlePegawaiComboKeydown(event)': return handlePegawaiComboKeydown(event);
-        case 'handleRefreshClick()': return handleRefreshClick();
-        case 'handleRekapSearch()': return handleRekapSearch();
-        case 'handleStSearch()': return handleStSearch();
-        case "handleSubModalBackdrop(event, 'deleteConfirmModal')": return handleSubModalBackdrop(event, 'deleteConfirmModal');
-        case "handleSubModalBackdrop(event, 'editTripModal')": return handleSubModalBackdrop(event, 'editTripModal');
-        case "handleSubModalBackdrop(event, 'tambahStModal')": return handleSubModalBackdrop(event, 'tambahStModal');
-        case 'onDatePickerChange()': return onDatePickerChange();
-        case 'onMonthYearChange()': return onMonthYearChange();
-        case 'onViewModeChange()': return onViewModeChange();
-        case "openLokusCombo('add')": return openLokusCombo('add');
-        case "openLokusCombo('edit')": return openLokusCombo('edit');
-        case 'openPegawaiCombo()': return openPegawaiCombo();
-        case 'openTambahStModal()': return openTambahStModal();
-        case 'recalcAddStDuration()': return recalcAddStDuration();
-        case 'recalcEditDuration()': return recalcEditDuration();
-        case 'recalcEditTotal()': return recalcEditTotal();
-        case 'renderCalendarView()': return renderCalendarView();
-        case 'renderPivot()': return renderPivot();
-        case 'renderSuratTugas()': return renderSuratTugas();
-        case 'resetSortAndRender()': return resetSortAndRender();
-        case 'stepPeriod(-1)': return stepPeriod(-1);
-        case 'stepPeriod(1)': return stepPeriod(1);
-        case 'submitEditTrip(event)': return submitEditTrip(event);
-        case 'submitTambahSt(event)': return submitTambahSt(event);
-        case "switchTab('kalender')": return switchTab('kalender');
-        case "switchTab('rekap')": return switchTab('rekap');
-        case "switchTab('rekap'); return false;":
-          event.preventDefault();
-          return switchTab('rekap');
-        case "switchTab('surat-tugas')": return switchTab('surat-tugas');
-        case "toggleLokusCombo('add')": return toggleLokusCombo('add');
-        case "toggleLokusCombo('edit')": return toggleLokusCombo('edit');
-        case 'toggleMobileMenu()': return toggleMobileMenu();
-        case 'togglePegawaiCombo()': return togglePegawaiCombo();
-        case "window.MonTheme.setTheme('dark')": return window.MonTheme && window.MonTheme.setTheme('dark');
-        case "window.MonTheme.setTheme('light')": return window.MonTheme && window.MonTheme.setTheme('light');
-        default: return undefined;
-      }
-    };
-
-    const events = ['click', 'change', 'input', 'keydown', 'focus', 'blur', 'submit'];
-    events.forEach(function (evName) {
-      root.querySelectorAll('[data-ev-' + evName + ']').forEach(function (el) {
-        const expr = el.getAttribute('data-ev-' + evName);
-        el.addEventListener(evName, function (event) {
-          dispatch(expr, el, event);
-        });
-      });
-    });
-  }
-
-  window.addEventListener('monperjadin:auth-required', showLoginGate);
-
-  const session = window.MonAuth && window.MonAuth.getSession ? window.MonAuth.getSession() : null;
-  if (!session) {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', showLoginGate);
-    } else {
-      showLoginGate();
-    }
-    return;
-  }
-
-  const loginHost = document.getElementById('loginGateHost');
-  const shellHost = document.getElementById('appShellHost');
-  if (loginHost) loginHost.classList.add('is-hidden');
-  if (shellHost) {
-    shellHost.innerHTML = SHELL_HTML;
-    shellHost.classList.remove('is-hidden');
-  }
-
-  // --- AI Studio Dashboard & All New Functions ---
-  const STORAGE_CACHE_KEY = window.MonAuth.DATA_CACHE_KEY;
+    const STORAGE_CACHE_KEY = window.MonAuth.DATA_CACHE_KEY;
 
     let currentUser = window.MonAuth.getSession();
     let activeTab = 'rekap';
@@ -1210,6 +381,8 @@
             keterangan: r[15] !== undefined ? String(r[15] || '').trim() : '',
             noST: r[16] !== undefined ? String(r[16] || '').trim() : '',
             noSPD: r[37] !== undefined ? String(r[37] || '').trim() : '',
+            tanggalST: r[38] !== undefined ? String(r[38] || '').trim() : '',
+            tanggalSPD: r[39] !== undefined ? String(r[39] || '').trim() : '',
             noMAK: r[17] !== undefined ? String(r[17] || '').trim() : '',
             billHotel: r[18] !== undefined ? String(r[18] || '').trim() : '',
             tiket: r[19] !== undefined ? String(r[19] || '').trim() : '',
@@ -1257,6 +430,8 @@
           keterangan: row.keterangan !== undefined ? String(row.keterangan || '').trim() : '',
           noST: row.noST !== undefined ? String(row.noST || '').trim() : '',
           noSPD: row.noSPD !== undefined ? String(row.noSPD || '').trim() : '',
+          tanggalST: row.tanggalST !== undefined ? String(row.tanggalST || '').trim() : '',
+          tanggalSPD: row.tanggalSPD !== undefined ? String(row.tanggalSPD || '').trim() : '',
           noMAK: row.noMAK !== undefined ? String(row.noMAK || '').trim() : '',
           billHotel: row.billHotel !== undefined ? String(row.billHotel || '').trim() : '',
           tiket: row.tiket !== undefined ? String(row.tiket || '').trim() : '',
@@ -3204,6 +2379,8 @@
             trips: [],
             lokusSet: new Set(),
             noSPDSet: new Set(),
+            tanggalSTSet: new Set(),
+            tanggalSPDSet: new Set(),
             months: new Set(),
             participantsSet: new Set(),
             minBerangkat: '',
@@ -3223,6 +2400,8 @@
         g.trips.push(row);
         if (row.lokus) g.lokusSet.add(String(row.lokus).trim());
         if (row.noSPD) g.noSPDSet.add(String(row.noSPD).trim());
+        if (row.tanggalST) g.tanggalSTSet.add(String(row.tanggalST).trim());
+        if (row.tanggalSPD) g.tanggalSPDSet.add(String(row.tanggalSPD).trim());
         if (row.helperMonth) g.months.add(row.helperMonth);
         if (row.nama) g.participantsSet.add(row.nama);
 
@@ -3271,6 +2450,10 @@
               ? `${g.noSPDList[0]}, ${g.noSPDList[1]}`
               : `${g.noSPDList.length} No. SPD`;
         g.noSPDTitle = g.noSPDList.join(', ');
+        g.tanggalSTList = Array.from(g.tanggalSTSet).sort((a, b) => parseDateTimestamp(a) - parseDateTimestamp(b));
+        g.tanggalSTLabel = g.tanggalSTList.length === 0 ? '-' : g.tanggalSTList.join(', ');
+        g.tanggalSPDList = Array.from(g.tanggalSPDSet).sort((a, b) => parseDateTimestamp(a) - parseDateTimestamp(b));
+        g.tanggalSPDLabel = g.tanggalSPDList.length === 0 ? '-' : g.tanggalSPDList.join(', ');
         g.count = g.trips.length;
         if (g.minBerangkatTs === Number.MAX_SAFE_INTEGER) g.minBerangkatTs = 0;
         if (g.maxPulangTs < 0) g.maxPulangTs = 0;
@@ -3499,10 +2682,17 @@
         ? 'Perjalanan Tanpa No. ST'
         : 'Rincian Surat Tugas';
       const subtitleEl = document.getElementById('detailModalSubtitle');
-      subtitleEl.textContent = group.isEmptyNoST
-        ? `${group.count} penugasan belum memiliki Nomor Surat Tugas`
-        : `${group.noST} · ${group.minBerangkat || '-'}${group.maxPulang && group.maxPulang !== group.minBerangkat ? ' – ' + group.maxPulang : ''}`;
-      subtitleEl.classList.toggle('is-mono', !group.isEmptyNoST);
+      const travelRange = `${group.minBerangkat || '-'}${group.maxPulang && group.maxPulang !== group.minBerangkat ? ' – ' + group.maxPulang : ''}`;
+      const noStDisplay = group.isEmptyNoST ? '-' : group.noST;
+      const noSpdDisplay = group.noSPDList && group.noSPDList.length ? group.noSPDList.join(', ') : '-';
+      subtitleEl.innerHTML = `
+        <div class="st-modal-meta">
+          <div class="st-modal-meta-row"><strong>NoST :</strong> ${escapeHtml(noStDisplay)} <span class="st-meta-sep">|</span> <strong>TanggalST :</strong> ${escapeHtml(group.tanggalSTLabel || '-')}</div>
+          <div class="st-modal-meta-row"><strong>NoSPD :</strong> ${escapeHtml(noSpdDisplay)} <span class="st-meta-sep">|</span> <strong>TanggalSPD :</strong> ${escapeHtml(group.tanggalSPDLabel || '-')}</div>
+          <div class="st-modal-meta-row"><strong>Tanggal Perjalanan :</strong> ${escapeHtml(travelRange)}</div>
+        </div>
+      `;
+      subtitleEl.classList.remove('is-mono');
 
       const hotelPill = group.penginapan > 0
         ? `<div class="modal-kpi-pill">Hotel: <strong>Rp ${NUM_FMT.format(group.penginapan)}</strong></div>`
@@ -3535,7 +2725,6 @@
             <td>${idx + 1}</td>
             <td class="name-cell">${escapeHtml(t.nama)}</td>
             <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
-            <td class="mono-cell">${escapeHtml(t.noSPD || '-')}</td>
             <td class="lokus-cell"><div class="lokus-cell-content"><span>${escapeHtml(t.lokus)}</span>${warningIcon}</div></td>
             <td>${escapeHtml(t.berangkat)}</td>
             <td>${escapeHtml(t.pulang)}</td>
@@ -3564,7 +2753,6 @@
             <th>No</th>
             <th>Nama Pegawai</th>
             <th>NIP</th>
-            <th>No. SPD</th>
             <th>Tujuan</th>
             <th>Berangkat</th>
             <th>Pulang</th>
@@ -3580,7 +2768,7 @@
         <tbody>
           ${rowsHtml}
           <tr class="detail-total-row">
-            <td colspan="7">Total (${NUM_FMT.format(group.count)} Peserta)</td>
+            <td colspan="6">Total (${NUM_FMT.format(group.count)} Peserta)</td>
             <td class="num">${formatNumber(group.durasi)}</td>
             <td class="num">${formatNumber(group.uh)}</td>
             <td class="num">${formatNumber(group.transport)}</td>
@@ -3683,12 +2871,18 @@
       document.getElementById('editModalSubtitle').textContent = `${trip.nama} • Baris #${trip.rowIndex}`;
       document.getElementById('editLinkST').value = trip.noST || trip.linkST || '';
       document.getElementById('editNoSPD').value = trip.noSPD || '';
+      const editTglStEl = document.getElementById('editTanggalST');
+      if (editTglStEl) editTglStEl.value = toIsoInputDate(trip.tanggalST || '');
+      const editTglSpdEl = document.getElementById('editTanggalSPD');
+      if (editTglSpdEl) editTglSpdEl.value = toIsoInputDate(trip.tanggalSPD || '');
       document.getElementById('editLokus').value = trip.lokus || '';
       document.getElementById('editKeterangan').value = trip.keterangan || '';
       document.getElementById('editBerangkat').value = toIsoInputDate(trip.berangkat);
       document.getElementById('editPulang').value = toIsoInputDate(trip.pulang);
       syncDatePickerUI('editBerangkat');
       syncDatePickerUI('editPulang');
+      syncDatePickerUI('editTanggalST');
+      syncDatePickerUI('editTanggalSPD');
       const initDurasi = Number(trip.durasi) || 1;
       const initDurHotel = trip.durasiHotel !== undefined ? Math.max(0, Number(trip.durasiHotel) || 0) : Math.max(0, initDurasi - 1);
       document.getElementById('editDurasi').value = initDurasi;
@@ -3819,6 +3013,8 @@
               originalNama: activeEditTrip.nama,
               noST: document.getElementById('editLinkST').value.trim(),
               noSPD: document.getElementById('editNoSPD').value.trim(),
+              tanggalST: (document.getElementById('editTanggalST') ? document.getElementById('editTanggalST').value : ''),
+              tanggalSPD: (document.getElementById('editTanggalSPD') ? document.getElementById('editTanggalSPD').value : ''),
               lokus: document.getElementById('editLokus').value.trim(),
               keterangan: document.getElementById('editKeterangan').value.trim(),
               berangkat: startVal,
@@ -4592,8 +3788,14 @@
       document.getElementById('addStPulang').value = todayIso;
       document.getElementById('addStDurasi').value = '1';
       document.getElementById('addStPulang').min = todayIso;
+      const addTglStEl = document.getElementById('addStTanggalST');
+      if (addTglStEl) addTglStEl.value = '';
+      const addTglSpdEl = document.getElementById('addStTanggalSPD');
+      if (addTglSpdEl) addTglSpdEl.value = '';
       syncDatePickerUI('addStBerangkat');
       syncDatePickerUI('addStPulang');
+      syncDatePickerUI('addStTanggalST');
+      syncDatePickerUI('addStTanggalSPD');
       document.getElementById('addStLokus').value = '';
       document.getElementById('addStKeterangan').value = '';
       syncLokusClearBtn('add');
@@ -4632,6 +3834,8 @@
       const errEl = document.getElementById('addStFormError');
 
       const noST = document.getElementById('addStLinkST').value.trim();
+      const tanggalST = document.getElementById('addStTanggalST') ? document.getElementById('addStTanggalST').value : '';
+      const tanggalSPD = document.getElementById('addStTanggalSPD') ? document.getElementById('addStTanggalSPD').value : '';
       const lokus = document.getElementById('addStLokus').value.trim();
       const keterangan = document.getElementById('addStKeterangan').value.trim();
       const startVal = document.getElementById('addStBerangkat').value;
@@ -4675,6 +3879,8 @@
           {
             st: {
               noST,
+              tanggalST,
+              tanggalSPD,
               lokus,
               keterangan,
               berangkat: startVal,
@@ -4712,8 +3918,4 @@
         saveBtn.textContent = 'Simpan';
       }
     }
-
-  if (shellHost) {
-    bindCspEvents(shellHost);
-  }
-})();
+  

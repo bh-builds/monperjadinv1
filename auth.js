@@ -4,8 +4,8 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbxNANEJO-7NGGWhXCZ-LuQR-2HzpawTkBLUkIATmJq3dSV8FHzIMBYgA_sw6csOBQ_m_w/exec';
   const COOKIE_NAME = 'monperjadin_session';
   const SESSION_STORAGE_KEY = 'monperjadin_auth_v1';
-  const DATA_CACHE_KEY = 'monperjadin_data_v7';
-  const LEGACY_CACHE_KEYS = ['monperjadin_data_v2', 'monperjadin_data_v3', 'monperjadin_data_v4', 'monperjadin_data_v5', 'monperjadin_data_v6'];
+  const DATA_CACHE_KEY = 'monperjadin_data_v8';
+  const LEGACY_CACHE_KEYS = ['monperjadin_data_v2', 'monperjadin_data_v3', 'monperjadin_data_v4', 'monperjadin_data_v5', 'monperjadin_data_v6', 'monperjadin_data_v7'];
   const DEFAULT_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
   const EXPIRY_BUFFER_MS = 60 * 1000;        // 60 seconds safety margin
   const DEFAULT_TIMEOUT_MS = 25000;          // 25 seconds per attempt (Apps Script cold start + 302)
@@ -431,8 +431,6 @@
 
   global.MonAuth = {
     API_URL: API_URL,
-    pingBackend: prewarm,
-    abortPing: function () {},
     DATA_CACHE_KEY: DATA_CACHE_KEY,
     getSession: getSession,
     setSession: setSession,
