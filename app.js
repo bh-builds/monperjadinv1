@@ -702,9 +702,9 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Memproses...';
         try {
-          const res = await window.MonAuth.apiPost({ action: 'login', username: u, password: p });
+          const res = await window.MonAuth.apiPost('login', { username: u, password: p }, { skipAuth: true });
           if (res && res.status === 'success' && res.token) {
-            window.MonAuth.saveSession(res.token, res.user, true);
+            window.MonAuth.setSession({ token: res.token, username: (res.user && res.user.username) || u, isAdmin: Boolean(res.user ? res.user.isAdmin : res.isAdmin), exp: res.exp });
             window.location.reload();
           } else {
             errBox.textContent = (res && res.message) ? res.message : 'Login gagal.';
