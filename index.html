@@ -11,13 +11,14 @@
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./auth.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <div id="appRoot"></div>
+  <div id="loginGateHost" class="is-hidden"></div>
+  <div id="appShellHost" class="is-hidden"></div>
   <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
   <noscript>
     <div class="login-gate">
