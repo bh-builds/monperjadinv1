@@ -133,8 +133,7 @@
             <label class="control-label" for="colDimension">Kelompokkan</label>
             <select id="colDimension" onchange="resetSortAndRender()">
               <option value="helperMonth" selected>Bulan</option>
-              <option value="lokus">Tujuan</option>
-              <option value="none">Total Saja</option>
+              <option value="none">Total</option>
             </select>
           </div>
 
@@ -536,6 +535,13 @@
               </div>
             </div>
 
+            <div class="form-row-2col full-span">
+              <div class="form-group">
+                <label for="editTiketBiaya">Tiket (Rp)</label>
+                <input type="text" id="editTiketBiaya" class="currency-input" inputmode="numeric" autocomplete="off" oninput="handleCurrencyInput(this)" onblur="handleCurrencyBlur(this)">
+              </div>
+            </div>
+
             <div class="form-group full-span">
               <div class="edit-total-banner">
                 <span>Total Biaya Perjalanan Dinas:</span>
@@ -587,15 +593,21 @@
       <form id="tambahStForm" onsubmit="submitTambahSt(event)">
         <div class="modal-body form-modal-body tambah-st-modal-body">
           <div class="form-grid-2">
-            <div class="form-group full-span">
-              <label for="addStLinkST">Nomor Surat Tugas</label>
-              <input type="text" id="addStLinkST" placeholder="Isi nomor Tugas (sesuai portal e-office)">
+            <div class="form-row-2col full-span">
+              <div class="form-group">
+                <label for="addStLinkST">Nomor ST</label>
+                <input type="text" id="addStLinkST" placeholder="Isi nomor ST (sesuai portal e-office)">
+              </div>
+              <div class="form-group">
+                <label for="addStTanggalST">Tanggal ST</label>
+                <input type="date" id="addStTanggalST">
+              </div>
             </div>
 
             <div class="form-row-2col full-span">
               <div class="form-group">
-                <label for="addStTanggalST">Tanggal ST</label>
-                <input type="date" id="addStTanggalST">
+                <label for="addStNoSPD">No SPD</label>
+                <input type="text" id="addStNoSPD" placeholder="Opsional...">
               </div>
               <div class="form-group">
                 <label for="addStTanggalSPD">Tanggal SPD</label>

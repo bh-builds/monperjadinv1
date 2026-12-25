@@ -372,6 +372,7 @@
             hotelTotal,
             penginapan30,
             penginapan: hotelGrouped,
+            tiketBiaya: r[40] !== undefined ? (Number(r[40]) || 0) : 0,
             representatif: Number(r[9]) || 0,
             lokus: r[10] || '',
             total: Number(r[11]) || 0,
@@ -424,6 +425,7 @@
           hotelTotal,
           penginapan30,
           penginapan: hotelTotal + penginapan30,
+          tiketBiaya: Number(row.tiketBiaya) || 0,
           helperMonth: row.helperMonth || deriveMonthFromDateStr(row.berangkat),
           rowIndex: Number(row.rowIndex) || (idx + 2),
           linkST: row.linkST !== undefined ? String(row.linkST || '').trim() : '',
@@ -2134,21 +2136,38 @@
       subtitleEl.textContent = `NIP: ${nip}`;
       subtitleEl.classList.add('is-mono');
 
+      const calcTransport = t => {
+        const parts = (Number(t.trLokal) || 0) + (Number(t.trKab1) || 0) + (Number(t.trKab2) || 0) + (Number(t.trBandara) || 0);
+        return parts || (Number(t.transport) || 0);
+      };
+      const calcHotelTotal = t => {
+        const prod = (Number(t.durasiHotel) || 0) * (Number(t.hotelHari) || 0);
+        return prod || (Number(t.hotelTotal) || 0);
+      };
+
       const totals = trips.reduce((acc, t) => {
         acc.durasi += Number(t.durasi) || 0;
         acc.uh += Number(t.uhx) || 0;
-        acc.transport += Number(t.transport) || 0;
-        acc.penginapan += Number(t.penginapan) || 0;
+        acc.transport += calcTransport(t);
+        acc.hotelTotal += calcHotelTotal(t);
+        acc.penginapan30 += Number(t.penginapan30) || 0;
+        acc.tiketPP += Number(t.tiketBiaya) || 0;
         acc.representatif += Number(t.representatif) || 0;
         acc.total += Number(t.total) || 0;
         return acc;
-      }, { durasi: 0, uh: 0, transport: 0, penginapan: 0, representatif: 0, total: 0 });
+      }, { durasi: 0, uh: 0, transport: 0, hotelTotal: 0, penginapan30: 0, tiketPP: 0, representatif: 0, total: 0 });
 
-      const hotelPill = totals.penginapan > 0
-        ? `<div class="modal-kpi-pill">Hotel: <strong>Rp ${NUM_FMT.format(totals.penginapan)}</strong></div>`
+      const hotelTotalPill = totals.hotelTotal > 0
+        ? `<div class="modal-kpi-pill">HotelTotal: <strong>Rp ${NUM_FMT.format(totals.hotelTotal)}</strong></div>`
+        : '';
+      const peng30Pill = totals.penginapan30 > 0
+        ? `<div class="modal-kpi-pill">Penginapan 30%: <strong>Rp ${NUM_FMT.format(totals.penginapan30)}</strong></div>`
+        : '';
+      const tiketPill = totals.tiketPP > 0
+        ? `<div class="modal-kpi-pill">TiketPP: <strong>Rp ${NUM_FMT.format(totals.tiketPP)}</strong></div>`
         : '';
       const repPill = totals.representatif > 0
-        ? `<div class="modal-kpi-pill">Rep: <strong>Rp ${NUM_FMT.format(totals.representatif)}</strong></div>`
+        ? `<div class="modal-kpi-pill">Representatif: <strong>Rp ${NUM_FMT.format(totals.representatif)}</strong></div>`
         : '';
 
       document.getElementById('detailModalSummary').innerHTML = `
@@ -2156,7 +2175,9 @@
         <div class="modal-kpi-pill">Durasi: <strong>${NUM_FMT.format(totals.durasi)} Hari</strong></div>
         <div class="modal-kpi-pill">UHx: <strong>Rp ${NUM_FMT.format(totals.uh)}</strong></div>
         <div class="modal-kpi-pill">Transport: <strong>Rp ${NUM_FMT.format(totals.transport)}</strong></div>
-        ${hotelPill}
+        ${hotelTotalPill}
+        ${peng30Pill}
+        ${tiketPill}
         ${repPill}
         <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(totals.total)}</strong></div>
       `;
@@ -2167,6 +2188,10 @@
 
       const rowsHtml = trips.map((t, idx) => {
         const bulanId = MONTH_ID_MAP[t.helperMonth] || t.helperMonth;
+        const transportVal = calcTransport(t);
+        const hotelTotalVal = calcHotelTotal(t);
+        const penginapan30Val = Number(t.penginapan30) || 0;
+        const tiketPPVal = Number(t.tiketBiaya) || 0;
         const isZeroSpending = (Number(t.total) || 0) === 0;
         const warningIcon = isZeroSpending
           ? `<span class="trip-warning-icon" title="Biaya perjalanan Rp 0 — belum dilengkapi" aria-label="Peringatan: biaya perjalanan Rp 0"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>`
@@ -2182,8 +2207,10 @@
             <td>${escapeHtml(t.pulang)}</td>
             <td class="num">${formatNumber(t.durasi)}</td>
             <td class="num">${formatNumber(t.uhx)}</td>
-            <td class="num">${formatNumber(t.transport)}</td>
-            <td class="num">${formatNumber(t.penginapan)}</td>
+            <td class="num">${formatNumber(transportVal)}</td>
+            <td class="num">${formatNumber(hotelTotalVal)}</td>
+            <td class="num">${formatNumber(penginapan30Val)}</td>
+            <td class="num">${formatNumber(tiketPPVal)}</td>
             <td class="num">${formatNumber(t.representatif)}</td>
             <td class="num total-cell">${formatNumber(t.total)}</td>
             <td class="action-cell">
@@ -2204,17 +2231,19 @@
           <tr>
             <th>No</th>
             <th>Bulan</th>
-            <th>No. ST</th>
-            <th>No. SPD</th>
+            <th>NoST</th>
+            <th>NoSPD</th>
             <th>Tujuan</th>
             <th>Berangkat</th>
             <th>Pulang</th>
             <th class="num">Durasi</th>
-            <th class="num">UHx (Rp)</th>
-            <th class="num">Transport (Rp)</th>
-            <th class="num">Hotel (Rp)</th>
-            <th class="num">Rep (Rp)</th>
-            <th class="num">Total (Rp)</th>
+            <th class="num">UHx</th>
+            <th class="num">Transport</th>
+            <th class="num">HotelTotal</th>
+            <th class="num">Penginapan 30%</th>
+            <th class="num">TiketPP</th>
+            <th class="num">Representatif</th>
+            <th class="num">Total</th>
             <th class="action-col-header">Aksi</th>
           </tr>
         </thead>
@@ -2225,7 +2254,9 @@
             <td class="num">${formatNumber(totals.durasi)}</td>
             <td class="num">${formatNumber(totals.uh)}</td>
             <td class="num">${formatNumber(totals.transport)}</td>
-            <td class="num">${formatNumber(totals.penginapan)}</td>
+            <td class="num">${formatNumber(totals.hotelTotal)}</td>
+            <td class="num">${formatNumber(totals.penginapan30)}</td>
+            <td class="num">${formatNumber(totals.tiketPP)}</td>
             <td class="num">${formatNumber(totals.representatif)}</td>
             <td class="num">${formatNumber(totals.total)}</td>
             <td></td>
@@ -2894,6 +2925,8 @@
       document.getElementById('editDurasiHotel').value = initDurHotel;
       document.getElementById('editHotelHari').value = NUM_FMT.format(Number(trip.hotelHari) || 0);
       document.getElementById('editPenginapan30').value = NUM_FMT.format(Number(trip.penginapan30) || 0);
+      const editTiketBiayaEl = document.getElementById('editTiketBiaya');
+      if (editTiketBiayaEl) editTiketBiayaEl.value = NUM_FMT.format(Number(trip.tiketBiaya) || 0);
       document.getElementById('editRepresentatif').value = NUM_FMT.format(Number(trip.representatif) || 0);
       syncLokusClearBtn('edit');
       closeLokusCombo('edit');
@@ -2965,6 +2998,8 @@
       const hotelHari = parseCurrencyInput(document.getElementById('editHotelHari').value);
       const hotelTotal = durasiHotel * hotelHari;
       const penginapan30 = parseCurrencyInput(document.getElementById('editPenginapan30').value);
+      const tiketBiayaEl = document.getElementById('editTiketBiaya');
+      const tiketBiaya = tiketBiayaEl ? parseCurrencyInput(tiketBiayaEl.value) : 0;
       const representatif = parseCurrencyInput(document.getElementById('editRepresentatif').value);
 
       const uhxEl = document.getElementById('editUhx');
@@ -2972,7 +3007,7 @@
       const hotelTotalEl = document.getElementById('editHotelTotal');
       if (hotelTotalEl) hotelTotalEl.value = NUM_FMT.format(hotelTotal);
 
-      const total = uhx + trLokal + trKab1 + trKab2 + trBandara + hotelTotal + penginapan30 + representatif;
+      const total = uhx + trLokal + trKab1 + trKab2 + trBandara + hotelTotal + penginapan30 + tiketBiaya + representatif;
       document.getElementById('editTotalPreview').textContent = 'Rp ' + NUM_FMT.format(total);
     }
 
@@ -3028,6 +3063,7 @@
               durasiHotel,
               hotelHari: parseCurrencyInput(document.getElementById('editHotelHari').value),
               penginapan30: parseCurrencyInput(document.getElementById('editPenginapan30').value),
+              tiketBiaya: document.getElementById('editTiketBiaya') ? parseCurrencyInput(document.getElementById('editTiketBiaya').value) : 0,
               representatif: parseCurrencyInput(document.getElementById('editRepresentatif').value)
             }
           },
@@ -3788,6 +3824,8 @@
       document.getElementById('addStPulang').value = todayIso;
       document.getElementById('addStDurasi').value = '1';
       document.getElementById('addStPulang').min = todayIso;
+      const addNoSpdEl = document.getElementById('addStNoSPD');
+      if (addNoSpdEl) addNoSpdEl.value = '';
       const addTglStEl = document.getElementById('addStTanggalST');
       if (addTglStEl) addTglStEl.value = '';
       const addTglSpdEl = document.getElementById('addStTanggalSPD');
@@ -3835,6 +3873,7 @@
 
       const noST = document.getElementById('addStLinkST').value.trim();
       const tanggalST = document.getElementById('addStTanggalST') ? document.getElementById('addStTanggalST').value : '';
+      const noSPD = document.getElementById('addStNoSPD') ? document.getElementById('addStNoSPD').value.trim() : '';
       const tanggalSPD = document.getElementById('addStTanggalSPD') ? document.getElementById('addStTanggalSPD').value : '';
       const lokus = document.getElementById('addStLokus').value.trim();
       const keterangan = document.getElementById('addStKeterangan').value.trim();
@@ -3880,6 +3919,7 @@
             st: {
               noST,
               tanggalST,
+              noSPD,
               tanggalSPD,
               lokus,
               keterangan,
