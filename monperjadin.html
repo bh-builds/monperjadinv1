@@ -21,9 +21,6 @@
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css?v=tambah-st-combo">
 </head>
 
@@ -152,39 +149,15 @@
               </div>
 
               <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh" onchange="renderPivot()">
-                <label class="cbx" for="chkUh">
+                <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count" checked onchange="renderPivot()">
+                <label class="cbx" for="chkCount">
                   <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Uang Harian (UHx)</span>
+                  <span>Jumlah Perjadin</span>
                 </label>
               </div>
 
               <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport" onchange="renderPivot()">
-                <label class="cbx" for="chkTransport">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Transport</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan" onchange="renderPivot()">
-                <label class="cbx" for="chkPenginapan">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Hotel / Penginapan</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkRepresentatif" type="checkbox" value="representatif" onchange="renderPivot()">
-                <label class="cbx" for="chkRepresentatif">
-                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Representatif</span>
-                </label>
-              </div>
-
-              <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi" onchange="renderPivot()">
+                <input class="inp-cbx metric-chk" id="chkDurasi" type="checkbox" value="durasi" checked onchange="renderPivot()">
                 <label class="cbx" for="chkDurasi">
                   <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
                   <span>Durasi (Hari)</span>
@@ -192,10 +165,42 @@
               </div>
 
               <div class="checkbox-wrapper-15">
-                <input class="inp-cbx metric-chk" id="chkCount" type="checkbox" value="count" onchange="renderPivot()">
-                <label class="cbx" for="chkCount">
+                <input class="inp-cbx metric-chk" id="chkUh" type="checkbox" value="uh" checked onchange="renderPivot()">
+                <label class="cbx" for="chkUh">
                   <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
-                  <span>Jumlah Perjadin</span>
+                  <span>Uang Harian (UHx)</span>
+                </label>
+              </div>
+
+              <div class="checkbox-wrapper-15">
+                <input class="inp-cbx metric-chk" id="chkTransport" type="checkbox" value="transport" checked onchange="renderPivot()">
+                <label class="cbx" for="chkTransport">
+                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
+                  <span>Transport</span>
+                </label>
+              </div>
+
+              <div class="checkbox-wrapper-15">
+                <input class="inp-cbx metric-chk" id="chkPenginapan" type="checkbox" value="penginapan" checked onchange="renderPivot()">
+                <label class="cbx" for="chkPenginapan">
+                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
+                  <span>Hotel Total</span>
+                </label>
+              </div>
+
+              <div class="checkbox-wrapper-15">
+                <input class="inp-cbx metric-chk" id="chkTiket" type="checkbox" value="tiket" checked onchange="renderPivot()">
+                <label class="cbx" for="chkTiket">
+                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
+                  <span>Tiket</span>
+                </label>
+              </div>
+
+              <div class="checkbox-wrapper-15">
+                <input class="inp-cbx metric-chk" id="chkRepresentatif" type="checkbox" value="representatif" checked onchange="renderPivot()">
+                <label class="cbx" for="chkRepresentatif">
+                  <span><svg viewBox="0 0 12 9"><polyline points="1 5 4 8 11 1"></polyline></svg></span>
+                  <span>Representatif</span>
                 </label>
               </div>
             </div>

@@ -42,13 +42,14 @@
     let comboListenersBound = false;
 
     const METRIC_LABELS = {
-      total: 'Total',
+      count: 'Perjadin',
+      durasi: 'Durasi',
       uh: 'UHx',
       transport: 'Transport',
-      penginapan: 'Hotel',
+      penginapan: 'Hotel Total',
+      tiket: 'Tiket',
       representatif: 'Rep',
-      durasi: 'Durasi',
-      count: 'Perjadin'
+      total: 'Total'
     };
 
     const MONTH_ORDER = [
@@ -938,14 +939,18 @@
     }
 
     /* ========================================================================
-       Custom Themed Indonesian Calendar Picker (All 5 Date Inputs)
+       Custom Themed Indonesian Calendar Picker (All 9 Date Inputs)
        ======================================================================== */
     const CUSTOM_DATE_PICKER_IDS = [
       'datePicker',
       'editBerangkat',
       'editPulang',
+      'editTanggalST',
+      'editTanggalSPD',
       'addStBerangkat',
-      'addStPulang'
+      'addStPulang',
+      'addStTanggalST',
+      'addStTanggalSPD'
     ];
     const WEEKDAYS_SHORT_MON_ID = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     const customDatePickerRegistry = new Map();
@@ -1002,6 +1007,12 @@
       pop.setAttribute('aria-label', 'Pilih Tanggal');
 
       pop.innerHTML = `
+        <div class="mp-cal-topbar">
+          <span class="mp-cal-title">Pilih Tanggal</span>
+          <button type="button" class="mp-cal-close-btn" data-cal-action="close" title="Tutup" aria-label="Tutup kalender">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
         <div class="mp-cal-header">
           <button type="button" class="mp-cal-nav-btn" data-cal-nav="-1" title="Bulan sebelumnya" aria-label="Bulan sebelumnya">
             <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -1033,9 +1044,15 @@
         monthSelect,
         yearSelect: pop.querySelector('.mp-cal-year-select'),
         grid: pop.querySelector('.mp-cal-grid'),
+        closeBtn: pop.querySelector('[data-cal-action="close"]'),
         clearBtn: pop.querySelector('[data-cal-action="clear"]'),
         todayBtn: pop.querySelector('[data-cal-action="today"]')
       };
+
+      mpCalEls.closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeCustomDatePicker(true);
+      });
 
       pop.querySelectorAll('[data-cal-nav]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1191,7 +1208,7 @@
 
     function openCustomDatePicker(id) {
       const entry = customDatePickerRegistry.get(id);
-      if (!entry) return;
+      if (!entry || entry.nativeEl.disabled || entry.displayEl.disabled || entry.wrap.classList.contains('is-readonly') || entry.wrap.classList.contains('is-disabled')) return;
       if (mpCalState.activeId === id && hasOpenCustomDatePicker()) {
         closeCustomDatePicker(false);
         return;
@@ -1413,11 +1430,23 @@
 
     function renderPivot() {
       const colDim = document.getElementById('colDimension').value;
+      const isByMonth = colDim === 'helperMonth';
       const showNip = document.getElementById('chkNip').checked;
       const search = document.getElementById('rekapSearchInput').value.toLowerCase().trim();
 
-      const extraMetrics = Array.from(document.querySelectorAll('.metric-chk:checked')).map(cb => cb.value);
-      const selectedMetrics = [...extraMetrics, 'total'];
+      // Hide and disable metric checkboxes when grouped by Bulan; restore otherwise
+      document.querySelectorAll('.metric-chk').forEach(cb => {
+        cb.disabled = isByMonth;
+        const wrap = cb.closest('.checkbox-wrapper-15');
+        if (wrap) {
+          wrap.style.display = isByMonth ? 'none' : '';
+        }
+      });
+
+      const extraMetrics = isByMonth
+        ? []
+        : Array.from(document.querySelectorAll('.metric-chk:checked')).map(cb => cb.value);
+      const selectedMetrics = isByMonth ? ['total'] : [...extraMetrics, 'total'];
 
       const filtered = search
         ? rawData.filter(r => (r.nama || '').toLowerCase().includes(search) || (r.nip || '').toLowerCase().includes(search))
@@ -1441,15 +1470,20 @@
       }
 
       const createEmptyStats = () => ({
-        total: 0,
+        count: 0,
+        durasi: 0,
         uh: 0,
         transport: 0,
         penginapan: 0,
+        tiket: 0,
         representatif: 0,
-        durasi: 0,
-        count: 0
+        total: 0
       });
 
+      const COST_METRIC_KEYS = ['uh', 'transport', 'penginapan', 'tiket', 'representatif'];
+      const activeCostMetrics = isByMonth ? COST_METRIC_KEYS : COST_METRIC_KEYS.filter(m => extraMetrics.includes(m));
+
+      let fullTripGrandTotal = 0;
       const participantsMap = new Map();
       filtered.forEach(row => {
         let p = participantsMap.get(row.nama);
@@ -1469,11 +1503,36 @@
           p.byCol[cKey] = createEmptyStats();
         }
 
-        ['total', 'uh', 'transport', 'penginapan', 'representatif', 'durasi'].forEach(m => {
-          const v = m === 'uh' ? (Number(row.uhx) || 0) : (Number(row[m]) || 0);
+        const rowDurasi = Number(row.durasi) || 0;
+        const rowUhx = Number(row.uhx) || 0;
+        const rowTransport = (Number(row.trLokal) || 0) + (Number(row.trKab1) || 0) + (Number(row.trKab2) || 0) + (Number(row.trBandara) || 0);
+        const hotelProduct = (Number(row.durasiHotel) || 0) * (Number(row.hotelHari) || 0);
+        const hotelBase = hotelProduct || (Number(row.hotelTotal) || 0);
+        const rowHotelTotal = hotelBase + (Number(row.penginapan30) || 0);
+        const rowTiket = Number(row.tiketBiaya) || 0;
+        const rowRepresentatif = Number(row.representatif) || 0;
+
+        const rowMetrics = {
+          durasi: rowDurasi,
+          uh: rowUhx,
+          transport: rowTransport,
+          penginapan: rowHotelTotal,
+          tiket: rowTiket,
+          representatif: rowRepresentatif
+        };
+
+        Object.keys(rowMetrics).forEach(m => {
+          const v = rowMetrics[m];
           p.byCol[cKey][m] += v;
           p.rowTotals[m] += v;
         });
+
+        const fullRowTotal = COST_METRIC_KEYS.reduce((sum, m) => sum + (rowMetrics[m] || 0), 0);
+        fullTripGrandTotal += fullRowTotal;
+
+        const dynamicTotal = activeCostMetrics.reduce((sum, m) => sum + (rowMetrics[m] || 0), 0);
+        p.byCol[cKey].total += dynamicTotal;
+        p.rowTotals.total += dynamicTotal;
         if ((Number(row.total) || 0) === 0) {
           p.zeroTripCount = (p.zeroTripCount || 0) + 1;
         }
@@ -1589,7 +1648,7 @@
       const totalTripsCount = participants.reduce((sum, p) => sum + p.rowTotals.count, 0);
       document.getElementById('rekapKpiParticipants').textContent = NUM_FMT.format(participants.length);
       document.getElementById('rekapKpiTrips').textContent = NUM_FMT.format(totalTripsCount);
-      document.getElementById('rekapKpiTotal').textContent = 'Rp ' + NUM_FMT.format(overallGrandTotal.total);
+      document.getElementById('rekapKpiTotal').textContent = 'Rp ' + NUM_FMT.format(fullTripGrandTotal);
 
       let footerCells = `<td class="sticky-col-1" title="Total Keseluruhan (${participants.length})">Total (${participants.length})</td>`;
       if (showNip) footerCells += '<td class="nip-col"></td>';
@@ -2158,22 +2217,22 @@
       }, { durasi: 0, uh: 0, transport: 0, hotelTotal: 0, penginapan30: 0, tiketPP: 0, representatif: 0, total: 0 });
 
       const hotelTotalPill = totals.hotelTotal > 0
-        ? `<div class="modal-kpi-pill">HotelTotal: <strong>Rp ${NUM_FMT.format(totals.hotelTotal)}</strong></div>`
+        ? `<div class="modal-kpi-pill">HOTEL: <strong>Rp ${NUM_FMT.format(totals.hotelTotal)}</strong></div>`
         : '';
       const peng30Pill = totals.penginapan30 > 0
-        ? `<div class="modal-kpi-pill">Penginapan 30%: <strong>Rp ${NUM_FMT.format(totals.penginapan30)}</strong></div>`
+        ? `<div class="modal-kpi-pill">P30%: <strong>Rp ${NUM_FMT.format(totals.penginapan30)}</strong></div>`
         : '';
       const tiketPill = totals.tiketPP > 0
-        ? `<div class="modal-kpi-pill">TiketPP: <strong>Rp ${NUM_FMT.format(totals.tiketPP)}</strong></div>`
+        ? `<div class="modal-kpi-pill">Tiket: <strong>Rp ${NUM_FMT.format(totals.tiketPP)}</strong></div>`
         : '';
       const repPill = totals.representatif > 0
-        ? `<div class="modal-kpi-pill">Representatif: <strong>Rp ${NUM_FMT.format(totals.representatif)}</strong></div>`
+        ? `<div class="modal-kpi-pill">Rep: <strong>Rp ${NUM_FMT.format(totals.representatif)}</strong></div>`
         : '';
 
       document.getElementById('detailModalSummary').innerHTML = `
         <div class="modal-kpi-pill">Perjalanan: <strong>${trips.length}x</strong></div>
         <div class="modal-kpi-pill">Durasi: <strong>${NUM_FMT.format(totals.durasi)} Hari</strong></div>
-        <div class="modal-kpi-pill">UHx: <strong>Rp ${NUM_FMT.format(totals.uh)}</strong></div>
+        <div class="modal-kpi-pill">UH: <strong>Rp ${NUM_FMT.format(totals.uh)}</strong></div>
         <div class="modal-kpi-pill">Transport: <strong>Rp ${NUM_FMT.format(totals.transport)}</strong></div>
         ${hotelTotalPill}
         ${peng30Pill}
@@ -2181,10 +2240,6 @@
         ${repPill}
         <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(totals.total)}</strong></div>
       `;
-
-      const actionTitleEdit = isAdmin ? 'Edit perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat mengubah data)';
-      const actionTitleDel = isAdmin ? 'Hapus perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat menghapus data)';
-      const readonlyCls = isAdmin ? '' : 'is-readonly';
 
       const rowsHtml = trips.map((t, idx) => {
         const bulanId = MONTH_ID_MAP[t.helperMonth] || t.helperMonth;
@@ -2215,12 +2270,18 @@
             <td class="num total-cell">${formatNumber(t.total)}</td>
             <td class="action-cell">
               <div class="row-action-group">
-                <button type="button" class="btn-row-action btn-edit-row ${readonlyCls}" onclick="handleRowEditClick(${t.rowIndex})" title="${actionTitleEdit}" aria-label="Edit">
+                ${isAdmin ? `
+                <button type="button" class="btn-row-action btn-edit-row" onclick="handleRowEditClick(${t.rowIndex})" title="Edit perjalanan ini" aria-label="Edit">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button type="button" class="btn-row-action btn-delete-row ${readonlyCls}" onclick="handleRowDeleteClick(${t.rowIndex})" title="${actionTitleDel}" aria-label="Hapus">
+                <button type="button" class="btn-row-action btn-delete-row" onclick="handleRowDeleteClick(${t.rowIndex})" title="Hapus perjalanan ini" aria-label="Hapus">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                 </button>
+                ` : `
+                <button type="button" class="btn-row-action btn-view-row" onclick="handleRowViewClick(${t.rowIndex})" title="Lihat rincian perjalanan" aria-label="Lihat">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                `}
               </div>
             </td>
           </tr>`;
@@ -2237,12 +2298,12 @@
             <th>Berangkat</th>
             <th>Pulang</th>
             <th class="num">Durasi</th>
-            <th class="num">UHx</th>
+            <th class="num">UH</th>
             <th class="num">Transport</th>
-            <th class="num">HotelTotal</th>
-            <th class="num">Penginapan 30%</th>
-            <th class="num">TiketPP</th>
-            <th class="num">Representatif</th>
+            <th class="num">HOTEL</th>
+            <th class="num">P30%</th>
+            <th class="num">Tiket</th>
+            <th class="num">Rep</th>
             <th class="num">Total</th>
             <th class="action-col-header">Aksi</th>
           </tr>
@@ -2324,10 +2385,6 @@
         <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(dayTotals.total)}</strong></div>
       `;
 
-      const actionTitleEdit = isAdmin ? 'Edit perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat mengubah data)';
-      const actionTitleDel = isAdmin ? 'Hapus perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat menghapus data)';
-      const readonlyCls = isAdmin ? '' : 'is-readonly';
-
       const rowsHtml = dayTrips.map((t, idx) => {
         const isZeroSpending = (Number(t.total) || 0) === 0;
         const warningIcon = isZeroSpending
@@ -2351,12 +2408,18 @@
             <td class="num total-cell">${formatNumber(t.total)}</td>
             <td class="action-cell">
               <div class="row-action-group">
-                <button type="button" class="btn-row-action btn-edit-row ${readonlyCls}" onclick="handleRowEditClick(${t.rowIndex})" title="${actionTitleEdit}" aria-label="Edit">
+                ${isAdmin ? `
+                <button type="button" class="btn-row-action btn-edit-row" onclick="handleRowEditClick(${t.rowIndex})" title="Edit perjalanan ini" aria-label="Edit">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button type="button" class="btn-row-action btn-delete-row ${readonlyCls}" onclick="handleRowDeleteClick(${t.rowIndex})" title="${actionTitleDel}" aria-label="Hapus">
+                <button type="button" class="btn-row-action btn-delete-row" onclick="handleRowDeleteClick(${t.rowIndex})" title="Hapus perjalanan ini" aria-label="Hapus">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                 </button>
+                ` : `
+                <button type="button" class="btn-row-action btn-view-row" onclick="handleRowViewClick(${t.rowIndex})" title="Lihat rincian perjalanan" aria-label="Lihat">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                `}
               </div>
             </td>
           </tr>`;
@@ -2713,15 +2776,30 @@
         ? 'Perjalanan Tanpa No. ST'
         : 'Rincian Surat Tugas';
       const subtitleEl = document.getElementById('detailModalSubtitle');
-      const travelRange = `${group.minBerangkat || '-'}${group.maxPulang && group.maxPulang !== group.minBerangkat ? ' – ' + group.maxPulang : ''}`;
       const noStDisplay = group.isEmptyNoST ? '-' : group.noST;
       const noSpdDisplay = group.noSPDList && group.noSPDList.length ? group.noSPDList.join(', ') : '-';
+      const uniqueTujuan = [...new Set(group.trips.map(t => String(t.lokus || '').trim()).filter(Boolean))];
+      const tujuanDisplay = uniqueTujuan.length ? uniqueTujuan.join(', ') : '-';
+      const hasZeroSpending = group.trips.some(t => (Number(t.total) || 0) === 0);
+      const tujuanWarningIcon = hasZeroSpending
+        ? `<span class="trip-warning-icon" title="Ada perjalanan dengan biaya Rp 0 — belum dilengkapi" aria-label="Peringatan: ada biaya perjalanan Rp 0"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>`
+        : '';
       subtitleEl.innerHTML = `
-        <div class="st-modal-meta">
-          <div class="st-modal-meta-row"><strong>NoST :</strong> ${escapeHtml(noStDisplay)} <span class="st-meta-sep">|</span> <strong>TanggalST :</strong> ${escapeHtml(group.tanggalSTLabel || '-')}</div>
-          <div class="st-modal-meta-row"><strong>NoSPD :</strong> ${escapeHtml(noSpdDisplay)} <span class="st-meta-sep">|</span> <strong>TanggalSPD :</strong> ${escapeHtml(group.tanggalSPDLabel || '-')}</div>
-          <div class="st-modal-meta-row"><strong>Tanggal Perjalanan :</strong> ${escapeHtml(travelRange)}</div>
-        </div>
+        <table class="st-modal-meta-table">
+          <tbody>
+            <tr>
+              <td><strong>NoST :</strong> ${escapeHtml(noStDisplay)}</td>
+              <td><strong>TanggalST :</strong> ${escapeHtml(group.tanggalSTLabel || '-')}</td>
+            </tr>
+            <tr>
+              <td><strong>NoSPD :</strong> ${escapeHtml(noSpdDisplay)}</td>
+              <td><strong>TanggalSPD :</strong> ${escapeHtml(group.tanggalSPDLabel || '-')}</td>
+            </tr>
+            <tr>
+              <td colspan="2"><div class="st-meta-tujuan"><strong>Tujuan :</strong> <span>${escapeHtml(tujuanDisplay)}</span>${tujuanWarningIcon}</div></td>
+            </tr>
+          </tbody>
+        </table>
       `;
       subtitleEl.classList.remove('is-mono');
 
@@ -2742,21 +2820,12 @@
         <div class="modal-kpi-pill">Total: <strong>Rp ${NUM_FMT.format(group.total)}</strong></div>
       `;
 
-      const actionTitleEdit = isAdmin ? 'Edit perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat mengubah data)';
-      const actionTitleDel = isAdmin ? 'Hapus perjalanan ini' : 'Mode lihat saja (hanya Admin yang dapat menghapus data)';
-      const readonlyCls = isAdmin ? '' : 'is-readonly';
-
       const rowsHtml = group.trips.map((t, idx) => {
-        const isZeroSpending = (Number(t.total) || 0) === 0;
-        const warningIcon = isZeroSpending
-          ? `<span class="trip-warning-icon" title="Biaya perjalanan Rp 0 — belum dilengkapi" aria-label="Peringatan: biaya perjalanan Rp 0"><svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>`
-          : '';
         return `
           <tr>
             <td>${idx + 1}</td>
             <td class="name-cell">${escapeHtml(t.nama)}</td>
             <td class="mono-cell">${escapeHtml(t.nip || '-')}</td>
-            <td class="lokus-cell"><div class="lokus-cell-content"><span>${escapeHtml(t.lokus)}</span>${warningIcon}</div></td>
             <td>${escapeHtml(t.berangkat)}</td>
             <td>${escapeHtml(t.pulang)}</td>
             <td class="num">${formatNumber(t.durasi)}</td>
@@ -2767,12 +2836,18 @@
             <td class="num total-cell">${formatNumber(t.total)}</td>
             <td class="action-cell">
               <div class="row-action-group">
-                <button type="button" class="btn-row-action btn-edit-row ${readonlyCls}" onclick="handleRowEditClick(${t.rowIndex})" title="${actionTitleEdit}" aria-label="Edit">
+                ${isAdmin ? `
+                <button type="button" class="btn-row-action btn-edit-row" onclick="handleRowEditClick(${t.rowIndex})" title="Edit perjalanan ini" aria-label="Edit">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
-                <button type="button" class="btn-row-action btn-delete-row ${readonlyCls}" onclick="handleRowDeleteClick(${t.rowIndex})" title="${actionTitleDel}" aria-label="Hapus">
+                <button type="button" class="btn-row-action btn-delete-row" onclick="handleRowDeleteClick(${t.rowIndex})" title="Hapus perjalanan ini" aria-label="Hapus">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                 </button>
+                ` : `
+                <button type="button" class="btn-row-action btn-view-row" onclick="handleRowViewClick(${t.rowIndex})" title="Lihat rincian perjalanan" aria-label="Lihat">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                `}
               </div>
             </td>
           </tr>`;
@@ -2784,7 +2859,6 @@
             <th>No</th>
             <th>Nama Pegawai</th>
             <th>NIP</th>
-            <th>Tujuan</th>
             <th>Berangkat</th>
             <th>Pulang</th>
             <th class="num">Durasi</th>
@@ -2799,7 +2873,7 @@
         <tbody>
           ${rowsHtml}
           <tr class="detail-total-row">
-            <td colspan="6">Total (${NUM_FMT.format(group.count)} Peserta)</td>
+            <td colspan="5">Total (${NUM_FMT.format(group.count)} Peserta)</td>
             <td class="num">${formatNumber(group.durasi)}</td>
             <td class="num">${formatNumber(group.uh)}</td>
             <td class="num">${formatNumber(group.transport)}</td>
@@ -2887,8 +2961,65 @@
       recalcEditTotal();
     }
 
-    function handleRowEditClick(rowIndex) {
-      if (!currentUser || !currentUser.isAdmin) {
+    function setEditModalReadOnly(isReadOnly) {
+      const modal = document.getElementById('editTripModal');
+      if (!modal) return;
+      modal.classList.toggle('is-readonly-modal', Boolean(isReadOnly));
+      const titleEl = document.getElementById('editTripModalTitle');
+      if (titleEl) titleEl.textContent = isReadOnly ? 'Detail Perjalanan Dinas' : 'Edit Perjalanan Dinas';
+      const saveBtn = document.getElementById('editSaveBtn');
+      if (saveBtn) saveBtn.style.display = isReadOnly ? 'none' : '';
+      const cancelBtn = document.getElementById('editCancelBtn');
+      if (cancelBtn) cancelBtn.textContent = isReadOnly ? 'Tutup' : 'Batal';
+      modal.querySelectorAll('#editTripForm input, #editTripForm textarea').forEach(el => {
+        el.disabled = false;
+        if (isReadOnly) {
+          if (!el.hasAttribute('data-orig-readonly')) {
+            el.setAttribute('data-orig-readonly', el.readOnly ? '1' : '0');
+          }
+          el.readOnly = true;
+        } else {
+          if (el.hasAttribute('data-orig-readonly')) {
+            el.readOnly = el.getAttribute('data-orig-readonly') === '1';
+            el.removeAttribute('data-orig-readonly');
+          }
+        }
+      });
+      modal.querySelectorAll('#editTripForm select').forEach(el => {
+        el.disabled = false;
+        if (isReadOnly) {
+          el.setAttribute('aria-disabled', 'true');
+          el.setAttribute('tabindex', '-1');
+        } else {
+          el.removeAttribute('aria-disabled');
+          el.removeAttribute('tabindex');
+        }
+      });
+      modal.querySelectorAll('#editTripForm .combo-clear-btn, #editTripForm .combo-chevron-btn').forEach(btn => {
+        btn.style.display = isReadOnly ? 'none' : '';
+      });
+      modal.querySelectorAll('#editTripForm .mp-date-wrap').forEach(wrap => {
+        wrap.classList.remove('is-disabled');
+        wrap.classList.toggle('is-readonly', Boolean(isReadOnly));
+      });
+      modal.querySelectorAll('#editTripForm .mp-date-icon-btn').forEach(btn => {
+        btn.disabled = false;
+        btn.setAttribute('aria-disabled', isReadOnly ? 'true' : 'false');
+      });
+      if (isReadOnly) {
+        closeCustomDatePicker(false);
+      }
+    }
+
+    function handleRowViewClick(rowIndex) {
+      const trip = findTripByRowIndex(rowIndex);
+      if (!trip) return;
+      handleRowEditClick(rowIndex, { readOnly: true });
+    }
+
+    function handleRowEditClick(rowIndex, options) {
+      const isReadOnly = Boolean(options && options.readOnly);
+      if (!isReadOnly && (!currentUser || !currentUser.isAdmin)) {
         showToast('Akses terbatas: Akun Anda hanya memiliki izin melihat data (View Only).', 'warning');
         return;
       }
@@ -2897,6 +3028,7 @@
       if (!trip) return;
 
       activeEditTrip = trip;
+      setEditModalReadOnly(isReadOnly);
       bindTambahStComboListeners();
       refreshLokusOptions();
       document.getElementById('editModalSubtitle').textContent = `${trip.nama} • Baris #${trip.rowIndex}`;

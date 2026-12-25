@@ -59,8 +59,8 @@
   --radius-md: 10px;
   --radius-lg: 12px;
 
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
 html.dark {
@@ -3528,9 +3528,12 @@ html.dark .combo-menu {
 }
 
 .form-group input.auto-calc-input {
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
+  background: var(--input-bg);
+  color: var(--text-main);
+  border-color: var(--border-strong);
   border-style: dashed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--text-main);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -3599,14 +3602,16 @@ html.dark .combo-menu {
   text-align: center;
   font-family: var(--font-mono);
   font-weight: 600;
-  background: var(--surface-subtle);
-  color: var(--text-secondary);
-  border-color: var(--border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+  opacity: 1;
+  -webkit-text-fill-color: var(--text-main);
   cursor: default;
 }
 
 .form-group input.durasi-readonly-input:focus {
-  border-color: var(--border);
+  border-color: var(--border-strong);
   box-shadow: none;
 }
 
@@ -3927,7 +3932,7 @@ html.dark .login-submit-btn:hover {
 
 .site-footer-text {
   margin: 0;
-  font-family: 'Barlow Condensed', var(--font-sans);
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.015em;
@@ -4486,7 +4491,7 @@ html.dark .login-submit-btn:hover {
   flex-direction: column;
   gap: 3px;
   margin-top: 4px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.4;
   color: var(--text-muted, #64748b);
@@ -4501,4 +4506,163 @@ html.dark .st-modal-meta-row strong {
 .st-meta-sep {
   margin: 0 6px;
   opacity: 0.55;
+}
+
+.btn-view-row {
+  color: var(--primary-text);
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+}
+.btn-view-row:hover {
+  background: var(--brand-teal);
+  color: #ffffff;
+  border-color: var(--brand-teal);
+}
+html.dark .btn-view-row:hover {
+  background: var(--brand-cyan);
+  color: #020617;
+  border-color: var(--brand-cyan);
+}
+
+/* Datepicker Top Bar & Close (×) Button */
+.mp-cal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 10px;
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.mp-cal-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.mp-cal-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.mp-cal-close-btn:hover {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.mp-cal-close-btn:focus-visible {
+  outline: none;
+  border-color: var(--primary-text);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+/* Disabled / Read-only state for custom datepicker */
+.mp-date-wrap.is-disabled .mp-date-display,
+.mp-date-display:disabled {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.mp-date-wrap.is-disabled .mp-date-icon-btn,
+.mp-date-icon-btn:disabled {
+  color: var(--text-muted);
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.mp-date-wrap.is-disabled:hover .mp-date-icon-btn {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+/* Read-only viewer modal: lock editing WITHOUT greying out */
+#editTripModal.is-readonly-modal #editTripForm input,
+#editTripModal.is-readonly-modal #editTripForm textarea,
+#editTripModal.is-readonly-modal #editTripForm select,
+#editTripModal.is-readonly-modal #editTripForm .mp-date-display {
+  background: var(--input-bg);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+  opacity: 1;
+  cursor: default;
+  -webkit-text-fill-color: var(--text-main);
+}
+
+#editTripModal.is-readonly-modal #editTripForm select,
+#editTripModal.is-readonly-modal #editTripForm .mp-date-wrap.is-readonly,
+#editTripModal.is-readonly-modal #editTripForm .mp-date-icon-btn {
+  pointer-events: none;
+}
+
+#editTripModal.is-readonly-modal #editTripForm .mp-date-icon-btn {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+#editTripModal.is-readonly-modal #editTripForm .combo-wrap {
+  pointer-events: none;
+}
+
+/* Surat Tugas modal header metadata table */
+.st-modal-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted, #64748b);
+}
+
+.st-modal-meta-table td {
+  padding: 2px 14px 2px 0;
+  vertical-align: middle;
+  border: 0;
+}
+
+.st-modal-meta-table td:last-child {
+  padding-right: 0;
+}
+
+.st-modal-meta-table strong {
+  color: var(--text-main, #1e293b);
+  font-weight: 600;
+}
+
+html.dark .st-modal-meta-table strong {
+  color: #e2e8f0;
+}
+
+.st-meta-tujuan {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.st-modal-meta-table .trip-warning-icon,
+html.dark .st-modal-meta-table .trip-warning-icon {
+  color: var(--brand-amber);
+}
+
+.st-modal-meta-table .trip-warning-icon .ui-icon {
+  color: var(--brand-amber);
+  stroke: var(--brand-amber);
 }
